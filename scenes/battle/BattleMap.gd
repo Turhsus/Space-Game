@@ -4,6 +4,7 @@ extends Node2D
 @onready var units_root: Node2D = $Units
 @onready var highlights_root: Node2D = $Highlights
 @onready var action_menu: ActionMenu = $UI/ActionMenu
+@onready var death_sound: AudioStreamPlayer = $DeathSound
 
 @export var highlight_scene: PackedScene
 @export var attack_highlight_scene: PackedScene
@@ -46,6 +47,9 @@ func _spawn_enemy() -> void:
 
 func _on_unit_died(unit: Unit) -> void:
 	grid.remove_unit(unit)
+	if unit.stats and unit.stats.death_sound:
+		death_sound.stream = unit.stats.death_sound
+		death_sound.play()
 	if unit == selected_unit:
 		_deselect()
 	unit.queue_free()
