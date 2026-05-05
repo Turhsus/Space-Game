@@ -1,0 +1,9 @@
+extends Resource
+class_name UnitStats
+
+# Authoring data for a unit type. Saved as .tres files under resources/units/.
+# Edit values in the Godot inspector — no code changes needed for new units.
+
+@export var unit_name: String = "Unit"
+@export var max_hp: int = 10
+@export var move_range: int = 4
