@@ -4,6 +4,8 @@ class_name Unit
 # A single unit instance on the battle map.
 # Placement is delegated to GridSystem — Unit doesn't move itself.
 
+signal died(unit: Unit)
+
 enum Faction { PLAYER, ENEMY }
 
 @export var stats: UnitStats
@@ -20,3 +22,10 @@ func _ready() -> void:
 		return
 	current_hp = stats.max_hp
 	current_cell = start_cell
+
+
+func take_damage(amount: int) -> void:
+	current_hp -= amount
+	print("%s took %d damage (hp: %d)" % [name, amount, current_hp])
+	if current_hp <= 0:
+		died.emit(self)

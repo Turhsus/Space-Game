@@ -72,6 +72,14 @@ func move_unit(unit: Node2D, to_cell: Vector2i) -> void:
 	unit.position = cell_to_world(to_cell)
 
 
+func remove_unit(unit: Node2D) -> void:
+	# Clears the unit from cell tracking. Caller is responsible for queue_free().
+	for cell in _units_by_cell.keys():
+		if _units_by_cell[cell] == unit:
+			_units_by_cell.erase(cell)
+			return
+
+
 # ── Reachability (BFS) ────────────────────────────────────────────────────────
 
 func get_reachable_cells(start: Vector2i, max_range: int) -> Array[Vector2i]:

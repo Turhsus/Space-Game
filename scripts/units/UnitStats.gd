@@ -7,3 +7,4 @@ class_name UnitStats
 @export var unit_name: String = "Unit"
 @export var max_hp: int = 10
 @export var move_range: int = 4
+@export var attack: int = 2

@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_u8lcy")
-max_hp = 2
 move_range = 2
+attack = 1
 metadata/_custom_type_script = "uid://6aki0ioa3x4r"
