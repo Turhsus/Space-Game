@@ -138,7 +138,7 @@ func _enter_action_phase() -> void:
 func _position_menu_near_unit(unit: Unit) -> void:
 	# Anchor the menu's top-left at the unit's top-right corner.
 	# Convert the world-space anchor point to screen-space (accounts for camera pan/zoom).
-	var unit_top_right_world: Vector2 = unit.position + Vector2(32, -32)
+	var unit_top_right_world: Vector2 = unit.position + Vector2(32, -64)
 	var screen_pos: Vector2 = get_viewport().canvas_transform * unit_top_right_world
 	action_menu.global_position = screen_pos
 
