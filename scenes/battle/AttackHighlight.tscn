@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dw40yirj51of7"]
 
-[node name="CellHighlight" type="Node2D" unique_id=1003837629]
+[node name="AttackHighlight" type="Node2D" unique_id=1003837629]
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1536086941]
 offset_left = -32.0
@@ -8,4 +8,4 @@ offset_top = -32.0
 offset_right = 31.0
 offset_bottom = 31.0
 mouse_filter = 2
-color = Color(0.3529412, 0.88235295, 0.21568628, 0.36078432)
+color = Color(0.9776916, 0.5370987, 0.5370987, 0.4)
