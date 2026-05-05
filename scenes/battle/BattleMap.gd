@@ -7,14 +7,42 @@ extends Node2D
 # Drag CellHighlight.tscn into this slot in the Inspector.
 @export var highlight_scene: PackedScene
 
+# Drag Enemy.tscn into this slot. One enemy is spawned at a random empty cell on _ready.
+@export var enemy_scene: PackedScene
+
 var selected_unit: Unit = null
 var reachable_cells: Array[Vector2i] = []
 
 
 func _ready() -> void:
+	# Place pre-authored units (player) at their inspector-configured start_cell.
 	for child in units_root.get_children():
 		if child is Unit:
 			grid.place_unit(child, child.start_cell)
+
+	# Spawn enemy programmatically — random cell, must be after player is registered.
+	_spawn_enemy()
+
+
+func _spawn_enemy() -> void:
+	if enemy_scene == null:
+		return
+	var cell: Vector2i = _random_empty_cell()
+	var enemy: Unit = enemy_scene.instantiate() as Unit
+	enemy.start_cell = cell
+	units_root.add_child(enemy)
+	grid.place_unit(enemy, cell)
+
+
+func _random_empty_cell() -> Vector2i:
+	while true:
+		var cell: Vector2i = Vector2i(
+			randi_range(0, GridSystem.MAP_WIDTH - 1),
+			randi_range(0, GridSystem.MAP_HEIGHT - 1)
+		)
+		if grid.is_walkable(cell):
+			return cell
+	return Vector2i.ZERO
 
 
 func _unhandled_input(event: InputEvent) -> void:

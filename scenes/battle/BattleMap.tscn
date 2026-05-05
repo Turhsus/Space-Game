@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dgm4knqf21vo8" path="res://scenes/battle/BattleMap.gd" id="1_lj7vy"]
 [ext_resource type="PackedScene" uid="uid://dd6c0mbnd7ffu" path="res://scenes/battle/CellHighlight.tscn" id="2_f2vqd"]
 [ext_resource type="Texture2D" uid="uid://dr4c6aro4gftg" path="res://base_tile.png" id="2_lj7vy"]
+[ext_resource type="PackedScene" uid="uid://dconywytwk5pr" path="res://scenes/units/Enemy.tscn" id="3_ihdph"]
 [ext_resource type="Script" uid="uid://bh8i7sqedbabv" path="res://scripts/core/GridSystem.gd" id="3_m177x"]
 [ext_resource type="PackedScene" uid="uid://d4ncrjny7oopa" path="res://scenes/units/Unit.tscn" id="4_58xiw"]
 [ext_resource type="Script" uid="uid://bcx6kiu6av387" path="res://scripts/battle/BattleCamera.gd" id="6_kotrf"]
@@ -82,6 +83,7 @@ sources/0 = SubResource("TileSetAtlasSource_pysyy")
 [node name="BattleMap" type="Node2D" unique_id=969101545]
 script = ExtResource("1_lj7vy")
 highlight_scene = ExtResource("2_f2vqd")
+enemy_scene = ExtResource("3_ihdph")
 
 [node name="GridSystem" type="Node" parent="." unique_id=2087772055 node_paths=PackedStringArray("tile_map_layer")]
 script = ExtResource("3_m177x")
