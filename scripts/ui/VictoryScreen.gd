@@ -1,0 +1,16 @@
+extends Control
+class_name VictoryScreen
+
+# Full-screen overlay shown when the player wins.
+# Plays a victory audio cue when it appears.
+
+@onready var audio: AudioStreamPlayer = $AudioStreamPlayer
+
+
+func _ready() -> void:
+	hide()
+
+
+func show_victory() -> void:
+	show()
+	audio.play()

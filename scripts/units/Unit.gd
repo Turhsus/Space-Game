@@ -14,6 +14,7 @@ enum Faction { PLAYER, ENEMY }
 
 var current_cell: Vector2i
 var current_hp: int
+var has_acted: bool = false
 
 
 func _ready() -> void:
@@ -29,3 +30,9 @@ func take_damage(amount: int) -> void:
 	print("%s took %d damage (hp: %d)" % [name, amount, current_hp])
 	if current_hp <= 0:
 		died.emit(self)
+
+
+func set_acted(value: bool) -> void:
+	has_acted = value
+	# Desaturate/dim the sprite so it's obvious which units are spent.
+	modulate = Color(0.5, 0.5, 0.5, 1.0) if value else Color.WHITE

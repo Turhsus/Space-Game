@@ -4,6 +4,8 @@ extends Node2D
 @onready var units_root: Node2D = $Units
 @onready var highlights_root: Node2D = $Highlights
 @onready var action_menu: ActionMenu = $UI/ActionMenu
+@onready var victory_screen: VictoryScreen = $UI/VictoryScreen
+@onready var defeat_screen: DefeatScreen = $UI/DefeatScreen
 @onready var death_sound: AudioStreamPlayer = $DeathSound
 
 @export var highlight_scene: PackedScene
@@ -12,10 +14,16 @@ extends Node2D
 
 enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING }
 
+const MAX_ENEMY_SPAWNS: int = 5
+
 var phase: Phase = Phase.IDLE
 var selected_unit: Unit = null
 var reachable_cells: Array[Vector2i] = []
 var attack_target_cells: Array[Vector2i] = []
+var current_turn: Unit.Faction = Unit.Faction.PLAYER
+var enemies_spawned: int = 0
+var enemies_killed: int = 0
+var game_over: bool = false
 
 
 func _ready() -> void:
@@ -37,12 +45,15 @@ func _register_unit(unit: Unit) -> void:
 func _spawn_enemy() -> void:
 	if enemy_scene == null:
 		return
+	if enemies_spawned >= MAX_ENEMY_SPAWNS:
+		return
 	var cell: Vector2i = _random_empty_cell()
 	var enemy: Unit = enemy_scene.instantiate() as Unit
 	enemy.start_cell = cell
 	units_root.add_child(enemy)
 	_register_unit(enemy)
 	grid.place_unit(enemy, cell)
+	enemies_spawned += 1
 
 
 func _on_unit_died(unit: Unit) -> void:
@@ -52,12 +63,38 @@ func _on_unit_died(unit: Unit) -> void:
 		death_sound.play()
 	if unit == selected_unit:
 		_deselect()
+	if unit.faction == Unit.Faction.ENEMY:
+		enemies_killed += 1
 	unit.queue_free()
+	_check_victory()
+	_check_defeat()
+
+
+func _check_victory() -> void:
+	if game_over:
+		return
+	if enemies_killed >= MAX_ENEMY_SPAWNS:
+		game_over = true
+		victory_screen.show_victory()
+
+
+func _check_defeat() -> void:
+	if game_over:
+		return
+	# A unit that just queue_free'd is still a child until end of frame —
+	# is_queued_for_deletion() filters it out so we count only living players.
+	for player in _units_of_faction(Unit.Faction.PLAYER):
+		if not player.is_queued_for_deletion():
+			return
+	game_over = true
+	defeat_screen.show_defeat()
 
 
 # ── Input ─────────────────────────────────────────────────────────────────────
 
 func _unhandled_input(event: InputEvent) -> void:
+	if game_over:
+		return
 	if not (event is InputEventMouseButton and event.pressed):
 		return
 	if event.button_index == MOUSE_BUTTON_RIGHT:
@@ -84,7 +121,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _handle_idle_click(cell: Vector2i) -> void:
 	var unit_at_cell: Unit = grid.get_unit_at(cell) as Unit
-	if unit_at_cell:
+	if unit_at_cell and _can_select(unit_at_cell):
 		_select(unit_at_cell)
 
 
@@ -94,7 +131,7 @@ func _handle_selected_click(cell: Vector2i) -> void:
 		# Click own cell — stay in place, proceed to action phase.
 		_clear_highlights()
 		_enter_action_phase()
-	elif unit_at_cell:
+	elif unit_at_cell and _can_select(unit_at_cell):
 		_deselect()
 		_select(unit_at_cell)
 	elif cell in reachable_cells:
@@ -106,11 +143,17 @@ func _handle_selected_click(cell: Vector2i) -> void:
 		_deselect()
 
 
+func _can_select(unit: Unit) -> bool:
+	return unit.faction == current_turn and not unit.has_acted
+
+
 func _handle_attack_target_click(cell: Vector2i) -> void:
 	if cell in attack_target_cells:
 		var target: Unit = grid.get_unit_at(cell) as Unit
 		if target and target.faction != selected_unit.faction:
 			CombatCalculator.apply_attack(selected_unit, target)
+			_end_unit_turn(selected_unit)
+			return
 	_deselect()
 
 
@@ -153,7 +196,113 @@ func _on_attack_chosen() -> void:
 
 
 func _on_wait_chosen() -> void:
+	_end_unit_turn(selected_unit)
+
+
+# ── Turn flow ────────────────────────────────────────────────────────────────
+
+func _end_unit_turn(unit: Unit) -> void:
+	# Called after a unit completes its action (attack or wait).
+	unit.set_acted(true)
 	_deselect()
+	if game_over:
+		return
+	if current_turn == Unit.Faction.PLAYER and _all_units_acted(Unit.Faction.PLAYER):
+		_end_player_turn()
+
+
+func _end_player_turn() -> void:
+	current_turn = Unit.Faction.ENEMY
+	_run_enemy_turn()
+
+
+func _run_enemy_turn() -> void:
+	for enemy in _units_of_faction(Unit.Faction.ENEMY):
+		# Enemies queue_free'd by a player kill last turn may still appear here
+		# until the deferred deletion runs at the next frame boundary.
+		if not is_instance_valid(enemy):
+			continue
+		if game_over:
+			return
+		_take_enemy_turn(enemy)
+		await get_tree().create_timer(0.3).timeout
+	if game_over:
+		return
+	_spawn_enemy()
+	_start_player_turn()
+
+
+func _take_enemy_turn(enemy: Unit) -> void:
+	# Greedy AI: walk toward the nearest player (within move range) and attack if adjacent.
+	var target: Unit = _closest_player(enemy)
+	if target == null:
+		enemy.set_acted(true)
+		return
+
+	if _are_adjacent(enemy.current_cell, target.current_cell):
+		CombatCalculator.apply_attack(enemy, target)
+		enemy.set_acted(true)
+		return
+
+	var reachable: Array[Vector2i] = grid.get_reachable_cells(enemy.current_cell, enemy.stats.move_range)
+	var best_cell: Vector2i = enemy.current_cell
+	var best_dist: int = _manhattan(enemy.current_cell, target.current_cell)
+	for cell in reachable:
+		var d: int = _manhattan(cell, target.current_cell)
+		if d < best_dist:
+			best_dist = d
+			best_cell = cell
+
+	if best_cell != enemy.current_cell:
+		grid.move_unit(enemy, best_cell)
+		enemy.current_cell = best_cell
+
+	if _are_adjacent(enemy.current_cell, target.current_cell):
+		CombatCalculator.apply_attack(enemy, target)
+
+	enemy.set_acted(true)
+
+
+func _closest_player(enemy: Unit) -> Unit:
+	var best: Unit = null
+	var best_dist: int = 1_000_000
+	for player in _units_of_faction(Unit.Faction.PLAYER):
+		var d: int = _manhattan(enemy.current_cell, player.current_cell)
+		if d < best_dist:
+			best_dist = d
+			best = player
+	return best
+
+
+func _manhattan(a: Vector2i, b: Vector2i) -> int:
+	return abs(a.x - b.x) + abs(a.y - b.y)
+
+
+func _are_adjacent(a: Vector2i, b: Vector2i) -> bool:
+	return _manhattan(a, b) == 1
+
+
+func _start_player_turn() -> void:
+	current_turn = Unit.Faction.PLAYER
+	for unit in _units_of_faction(Unit.Faction.PLAYER):
+		unit.set_acted(false)
+	for unit in _units_of_faction(Unit.Faction.ENEMY):
+		unit.set_acted(false)
+
+
+func _units_of_faction(faction: Unit.Faction) -> Array[Unit]:
+	var result: Array[Unit] = []
+	for child in units_root.get_children():
+		if child is Unit and (child as Unit).faction == faction:
+			result.append(child)
+	return result
+
+
+func _all_units_acted(faction: Unit.Faction) -> bool:
+	for unit in _units_of_faction(faction):
+		if not unit.has_acted:
+			return false
+	return true
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

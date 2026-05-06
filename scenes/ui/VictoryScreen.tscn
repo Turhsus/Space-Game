@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://t2ceecoyf4i2"]
+
+[ext_resource type="Script" uid="uid://d17qscm6qt3xj" path="res://scripts/ui/VictoryScreen.gd" id="1_kruri"]
+[ext_resource type="AudioStream" uid="uid://bela763i81sjb" path="res://assets/audio/sfx/victory.wav" id="2_fh53a"]
+
+[node name="VictoryScreen" type="Control" unique_id=273886484]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_kruri")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=554076941]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Label" type="Label" parent="." unique_id=1742084179]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -33.5
+offset_top = -11.5
+offset_right = 33.5
+offset_bottom = 11.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.75013876, 0.63042617, 5.7756904e-07, 1)
+theme_override_font_sizes/font_size = 96
+text = "VICTORY"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1890909721]
+stream = ExtResource("2_fh53a")

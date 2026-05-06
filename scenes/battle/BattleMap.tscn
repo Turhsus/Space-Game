@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" uid="uid://d4ncrjny7oopa" path="res://scenes/units/Unit.tscn" id="4_58xiw"]
 [ext_resource type="Script" uid="uid://bcx6kiu6av387" path="res://scripts/battle/BattleCamera.gd" id="6_kotrf"]
 [ext_resource type="PackedScene" uid="uid://ck1pu3kp8ci6i" path="res://scenes/ui/ActionMenu.tscn" id="8_w4mff"]
+[ext_resource type="PackedScene" uid="uid://t2ceecoyf4i2" path="res://scenes/ui/VictoryScreen.tscn" id="10_f01e7"]
+[ext_resource type="PackedScene" uid="uid://bofivlm1kfyts" path="res://scenes/ui/DefeatScreen.tscn" id="11_ftn5d"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_pysyy"]
 texture = ExtResource("2_lj7vy")
@@ -98,7 +100,7 @@ tile_set = SubResource("TileSet_lj7vy")
 
 [node name="Units" type="Node2D" parent="." unique_id=48591423]
 
-[node name="Unit" parent="Units" unique_id=1498628432 instance=ExtResource("4_58xiw")]
+[node name="Unit" parent="Units" unique_id=1919054978 instance=ExtResource("4_58xiw")]
 start_cell = Vector2i(3, 3)
 
 [node name="Highlights" type="Node2D" parent="." unique_id=235568126]
@@ -110,5 +112,9 @@ script = ExtResource("6_kotrf")
 [node name="UI" type="CanvasLayer" parent="." unique_id=2145925542]
 
 [node name="ActionMenu" parent="UI" unique_id=274022148 instance=ExtResource("8_w4mff")]
+
+[node name="VictoryScreen" parent="UI" unique_id=273886484 instance=ExtResource("10_f01e7")]
+
+[node name="DefeatScreen" parent="UI" unique_id=106278944 instance=ExtResource("11_ftn5d")]
 
 [node name="DeathSound" type="AudioStreamPlayer" parent="." unique_id=1720273682]
