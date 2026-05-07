@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://dconywytwk5pr"]
+[gd_scene format=3 uid="uid://d3bct7u26l80y"]
 
 [ext_resource type="Script" uid="uid://byq2wqi8egyxg" path="res://scripts/units/Unit.gd" id="1_20l3p"]
 [ext_resource type="Resource" uid="uid://re7ichdavc0v" path="res://resources/units/enemy_basic.tres" id="2_00u72"]

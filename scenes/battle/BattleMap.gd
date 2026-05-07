@@ -10,7 +10,8 @@ extends Node2D
 
 @export var highlight_scene: PackedScene
 @export var attack_highlight_scene: PackedScene
-@export var enemy_scene: PackedScene
+@export var unit_scene: PackedScene
+@export var enemy_stats: UnitStats
 
 enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING }
 
@@ -43,12 +44,14 @@ func _register_unit(unit: Unit) -> void:
 
 
 func _spawn_enemy() -> void:
-	if enemy_scene == null:
+	if unit_scene == null or enemy_stats == null:
 		return
 	if enemies_spawned >= MAX_ENEMY_SPAWNS:
 		return
 	var cell: Vector2i = _random_empty_cell()
-	var enemy: Unit = enemy_scene.instantiate() as Unit
+	var enemy: Unit = unit_scene.instantiate() as Unit
+	enemy.stats = enemy_stats
+	enemy.faction = Unit.Faction.ENEMY
 	enemy.start_cell = cell
 	units_root.add_child(enemy)
 	_register_unit(enemy)

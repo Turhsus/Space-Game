@@ -12,6 +12,8 @@ enum Faction { PLAYER, ENEMY }
 @export var faction: Faction = Faction.PLAYER
 @export var start_cell: Vector2i = Vector2i.ZERO
 
+@onready var sprite: Sprite2D = $Sprite2D
+
 var current_cell: Vector2i
 var current_hp: int
 var has_acted: bool = false
@@ -21,6 +23,8 @@ func _ready() -> void:
 	if stats == null:
 		push_warning("Unit '%s' has no stats assigned." % name)
 		return
+	if stats.texture:
+		sprite.texture = stats.texture
 	current_hp = stats.max_hp
 	current_cell = start_cell
 

@@ -9,5 +9,8 @@ class_name UnitStats
 @export var move_range: int = 4
 @export var attack: int = 2
 
+@export_group("Visuals")
+@export var texture: Texture2D
+
 @export_group("Audio")
 @export var death_sound: AudioStream
