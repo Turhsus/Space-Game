@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://6aki0ioa3x4r" path="res://scripts/units/UnitStats.gd" id="1_u8lcy"]
 [ext_resource type="AudioStream" uid="uid://cp5b7ykftei3u" path="res://assets/audio/sfx/enemy_death.wav" id="1_uej0i"]
 [ext_resource type="Texture2D" uid="uid://c7m7wk7ffs61c" path="res://assets/units/EnemyBasic.png" id="3_tex"]
-[ext_resource type="Script" path="res://scripts/battle/GreedyMeleeAI.gd" id="4_ai"]
+[ext_resource type="Script" uid="uid://mnirka85s8lt" path="res://scripts/battle/GreedyMeleeAI.gd" id="4_ai"]
 
 [sub_resource type="Resource" id="Resource_ai"]
 script = ExtResource("4_ai")
