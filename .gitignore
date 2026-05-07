@@ -1,3 +1,24 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Build artifacts
+builds/
+
+# Sensitive export credentials (keystore passwords, signing keys)
+export_credentials.cfg
+
+# Auto-generated translation files
+*.translation
+
+# Editor / IDE
+.vscode/
+
+# Claude Code local state (worktrees, transcripts)
+.claude/
+
+# OS junk
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
