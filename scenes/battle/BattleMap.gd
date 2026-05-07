@@ -1,4 +1,5 @@
 extends Node2D
+class_name BattleMap
 
 @onready var grid: GridSystem = $GridSystem
 @onready var units_root: Node2D = $Units
@@ -11,20 +12,15 @@ extends Node2D
 @export var highlight_scene: PackedScene
 @export var attack_highlight_scene: PackedScene
 @export var unit_scene: PackedScene
-@export var enemy_stats: UnitStats
-@export var player_start_cells: Array[Vector2i] = []
+@export var mission: MissionData
 
 enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING }
-
-const MAX_ENEMY_SPAWNS: int = 5
 
 var phase: Phase = Phase.IDLE
 var selected_unit: Unit = null
 var reachable_cells: Array[Vector2i] = []
 var attack_target_cells: Array[Vector2i] = []
 var current_turn: Unit.Faction = Unit.Faction.PLAYER
-var enemies_spawned: int = 0
-var enemies_killed: int = 0
 var game_over: bool = false
 
 
@@ -35,7 +31,7 @@ func _ready() -> void:
 			grid.place_unit(child, child.start_cell)
 
 	_deploy_roster()
-	_spawn_enemy()
+	_deploy_enemies()
 
 	action_menu.attack_chosen.connect(_on_attack_chosen)
 	action_menu.wait_chosen.connect(_on_wait_chosen)
@@ -46,37 +42,37 @@ func _register_unit(unit: Unit) -> void:
 
 
 func _deploy_roster() -> void:
-	if unit_scene == null:
+	if mission == null or unit_scene == null:
 		return
 	var deployable: Array[CharacterData] = CampaignManager.get_deployable()
+	var slots: Array[Vector2i] = mission.player_start_cells
 	for i in deployable.size():
-		if i >= player_start_cells.size():
+		if i >= slots.size():
 			break
 		var character: CharacterData = deployable[i]
 		var unit: Unit = unit_scene.instantiate() as Unit
 		unit.stats = character.class_stats
 		unit.faction = Unit.Faction.PLAYER
-		unit.start_cell = player_start_cells[i]
+		unit.start_cell = slots[i]
 		unit.character = character
 		units_root.add_child(unit)
 		_register_unit(unit)
 		grid.place_unit(unit, unit.start_cell)
 
 
-func _spawn_enemy() -> void:
-	if unit_scene == null or enemy_stats == null:
+func _deploy_enemies() -> void:
+	if mission == null or unit_scene == null:
 		return
-	if enemies_spawned >= MAX_ENEMY_SPAWNS:
-		return
-	var cell: Vector2i = _random_empty_cell()
-	var enemy: Unit = unit_scene.instantiate() as Unit
-	enemy.stats = enemy_stats
-	enemy.faction = Unit.Faction.ENEMY
-	enemy.start_cell = cell
-	units_root.add_child(enemy)
-	_register_unit(enemy)
-	grid.place_unit(enemy, cell)
-	enemies_spawned += 1
+	for placement in mission.enemy_placements:
+		if placement == null or placement.stats == null:
+			continue
+		var enemy: Unit = unit_scene.instantiate() as Unit
+		enemy.stats = placement.stats
+		enemy.faction = Unit.Faction.ENEMY
+		enemy.start_cell = placement.cell
+		units_root.add_child(enemy)
+		_register_unit(enemy)
+		grid.place_unit(enemy, placement.cell)
 
 
 func _on_unit_died(unit: Unit) -> void:
@@ -86,8 +82,6 @@ func _on_unit_died(unit: Unit) -> void:
 		death_sound.play()
 	if unit == selected_unit:
 		_deselect()
-	if unit.faction == Unit.Faction.ENEMY:
-		enemies_killed += 1
 	unit.queue_free()
 	_check_victory()
 	_check_defeat()
@@ -96,9 +90,19 @@ func _on_unit_died(unit: Unit) -> void:
 func _check_victory() -> void:
 	if game_over:
 		return
-	if enemies_killed >= MAX_ENEMY_SPAWNS:
+	if mission == null or mission.objective == null:
+		return
+	if mission.objective.is_satisfied(self):
 		game_over = true
 		victory_screen.show_victory()
+
+
+func count_living_enemies() -> int:
+	var n: int = 0
+	for unit in _units_of_faction(Unit.Faction.ENEMY):
+		if not unit.is_queued_for_deletion():
+			n += 1
+	return n
 
 
 func _check_defeat() -> void:
@@ -264,7 +268,6 @@ func _run_enemy_turn() -> void:
 		await get_tree().create_timer(0.3).timeout
 	if game_over:
 		return
-	_spawn_enemy()
 	_start_player_turn()
 
 
@@ -371,14 +374,3 @@ func _show_highlights(cells: Array[Vector2i], scene: PackedScene) -> void:
 func _clear_highlights() -> void:
 	for child in highlights_root.get_children():
 		child.queue_free()
-
-
-func _random_empty_cell() -> Vector2i:
-	while true:
-		var cell: Vector2i = Vector2i(
-			randi_range(0, GridSystem.MAP_WIDTH - 1),
-			randi_range(0, GridSystem.MAP_HEIGHT - 1)
-		)
-		if grid.is_walkable(cell):
-			return cell
-	return Vector2i.ZERO
