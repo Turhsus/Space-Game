@@ -22,6 +22,9 @@ var reachable_cells: Array[Vector2i] = []
 var attack_target_cells: Array[Vector2i] = []
 var turn_controller: TurnController
 var game_over: bool = false
+# Where the selected unit was standing before its current move/action.
+# Used by Undo to restore position when the player rejects the action.
+var pre_action_cell: Vector2i
 
 
 func _ready() -> void:
@@ -42,6 +45,7 @@ func _ready() -> void:
 
 	action_menu.attack_chosen.connect(_on_attack_chosen)
 	action_menu.wait_chosen.connect(_on_wait_chosen)
+	action_menu.undo_chosen.connect(_on_undo_chosen)
 
 
 func _register_unit(unit: Unit) -> void:
@@ -152,26 +156,36 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventMouseButton and event.pressed):
 		return
+
 	if event.button_index == MOUSE_BUTTON_RIGHT:
-		_deselect()
+		match phase:
+			Phase.SELECTED:
+				_deselect()
+			Phase.ATTACK_TARGETING:
+				_cancel_attack_targeting()
+			# AWAITING_ACTION and IDLE: ignore — only the menu can advance.
 		return
 	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
 
 	var cell: Vector2i = grid.world_to_cell(get_global_mouse_position())
-	if not grid.is_in_bounds(cell):
-		_deselect()
-		return
 
 	match phase:
 		Phase.IDLE:
-			_handle_idle_click(cell)
+			if grid.is_in_bounds(cell):
+				_handle_idle_click(cell)
 		Phase.SELECTED:
-			_handle_selected_click(cell)
+			if grid.is_in_bounds(cell):
+				_handle_selected_click(cell)
+			else:
+				_deselect()
 		Phase.AWAITING_ACTION:
-			pass  # Menu drives transitions via its signals.
+			pass  # Locked — only Attack/Wait/Undo can advance.
 		Phase.ATTACK_TARGETING:
-			_handle_attack_target_click(cell)
+			if grid.is_in_bounds(cell):
+				_handle_attack_target_click(cell)
+			else:
+				_cancel_attack_targeting()
 
 
 func _handle_idle_click(cell: Vector2i) -> void:
@@ -209,13 +223,23 @@ func _handle_attack_target_click(cell: Vector2i) -> void:
 			CombatCalculator.apply_attack(selected_unit, target)
 			_finish_unit_action(selected_unit)
 			return
-	_deselect()
+	_cancel_attack_targeting()
+
+
+func _cancel_attack_targeting() -> void:
+	# Returns to the action menu without ending the unit's turn,
+	# so Undo / Wait remain available.
+	phase = Phase.AWAITING_ACTION
+	_clear_highlights()
+	_position_menu_near_unit(selected_unit)
+	action_menu.show_menu(not attack_target_cells.is_empty())
 
 
 # ── Phases ────────────────────────────────────────────────────────────────────
 
 func _select(unit: Unit) -> void:
 	selected_unit = unit
+	pre_action_cell = unit.current_cell
 	phase = Phase.SELECTED
 	reachable_cells = grid.get_reachable_cells(unit.current_cell, unit.stats.move_range)
 	_show_highlights(reachable_cells, highlight_scene)
@@ -255,6 +279,13 @@ func _on_attack_chosen() -> void:
 
 func _on_wait_chosen() -> void:
 	_finish_unit_action(selected_unit)
+
+
+func _on_undo_chosen() -> void:
+	if selected_unit and selected_unit.current_cell != pre_action_cell:
+		grid.move_unit(selected_unit, pre_action_cell)
+		selected_unit.current_cell = pre_action_cell
+	_deselect()
 
 
 func _finish_unit_action(unit: Unit) -> void:

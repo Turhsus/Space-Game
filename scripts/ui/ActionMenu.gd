@@ -6,14 +6,17 @@ class_name ActionMenu
 
 signal attack_chosen
 signal wait_chosen
+signal undo_chosen
 
 @onready var attack_button: Button = $VBoxContainer/AttackButton
 @onready var wait_button: Button = $VBoxContainer/WaitButton
+@onready var undo_button: Button = $VBoxContainer/UndoButton
 
 
 func _ready() -> void:
 	attack_button.pressed.connect(_on_attack_pressed)
 	wait_button.pressed.connect(_on_wait_pressed)
+	undo_button.pressed.connect(_on_undo_pressed)
 	hide()
 
 
@@ -34,4 +37,9 @@ func _on_attack_pressed() -> void:
 
 func _on_wait_pressed() -> void:
 	wait_chosen.emit()
+	hide()
+
+
+func _on_undo_pressed() -> void:
+	undo_chosen.emit()
 	hide()

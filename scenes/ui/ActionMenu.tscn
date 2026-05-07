@@ -3,11 +3,11 @@
 [ext_resource type="Script" uid="uid://b5w8lcc8sj1ru" path="res://scripts/ui/ActionMenu.gd" id="1_8b786"]
 
 [node name="ActionMenu" type="Control" unique_id=274022148]
-custom_minimum_size = Vector2(120, 80)
+custom_minimum_size = Vector2(120, 120)
 layout_mode = 3
 anchors_preset = 0
 offset_right = 120.0
-offset_bottom = 80.0
+offset_bottom = 120.0
 pivot_offset = Vector2(-150, -100)
 script = ExtResource("1_8b786")
 
@@ -21,3 +21,7 @@ text = "Attack"
 [node name="WaitButton" type="Button" parent="VBoxContainer" unique_id=1787935920]
 layout_mode = 2
 text = "Wait"
+
+[node name="UndoButton" type="Button" parent="VBoxContainer" unique_id=1787935921]
+layout_mode = 2
+text = "Undo"
