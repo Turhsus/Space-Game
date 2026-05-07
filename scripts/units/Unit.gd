@@ -14,6 +14,10 @@ enum Faction { PLAYER, ENEMY }
 
 @onready var sprite: Sprite2D = $Sprite2D
 
+# Set by BattleMap when this unit represents a roster character.
+# Null for code-spawned enemies and other transient units.
+var character: CharacterData = null
+
 var current_cell: Vector2i
 var current_hp: int
 var has_acted: bool = false

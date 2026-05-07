@@ -12,6 +12,7 @@ extends Node2D
 @export var attack_highlight_scene: PackedScene
 @export var unit_scene: PackedScene
 @export var enemy_stats: UnitStats
+@export var player_start_cells: Array[Vector2i] = []
 
 enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING }
 
@@ -33,6 +34,7 @@ func _ready() -> void:
 			_register_unit(child)
 			grid.place_unit(child, child.start_cell)
 
+	_deploy_roster()
 	_spawn_enemy()
 
 	action_menu.attack_chosen.connect(_on_attack_chosen)
@@ -41,6 +43,24 @@ func _ready() -> void:
 
 func _register_unit(unit: Unit) -> void:
 	unit.died.connect(_on_unit_died)
+
+
+func _deploy_roster() -> void:
+	if unit_scene == null:
+		return
+	var deployable: Array[CharacterData] = CampaignManager.get_deployable()
+	for i in deployable.size():
+		if i >= player_start_cells.size():
+			break
+		var character: CharacterData = deployable[i]
+		var unit: Unit = unit_scene.instantiate() as Unit
+		unit.stats = character.class_stats
+		unit.faction = Unit.Faction.PLAYER
+		unit.start_cell = player_start_cells[i]
+		unit.character = character
+		units_root.add_child(unit)
+		_register_unit(unit)
+		grid.place_unit(unit, unit.start_cell)
 
 
 func _spawn_enemy() -> void:
@@ -84,6 +104,12 @@ func _check_victory() -> void:
 func _check_defeat() -> void:
 	if game_over:
 		return
+	# Mission fails if the main character is downed.
+	var main: CharacterData = CampaignManager.get_main_character()
+	if main and not _has_living_unit_for(main):
+		game_over = true
+		defeat_screen.show_defeat()
+		return
 	# A unit that just queue_free'd is still a child until end of frame —
 	# is_queued_for_deletion() filters it out so we count only living players.
 	for player in _units_of_faction(Unit.Faction.PLAYER):
@@ -91,6 +117,13 @@ func _check_defeat() -> void:
 			return
 	game_over = true
 	defeat_screen.show_defeat()
+
+
+func _has_living_unit_for(character: CharacterData) -> bool:
+	for unit in _units_of_faction(Unit.Faction.PLAYER):
+		if unit.character == character and not unit.is_queued_for_deletion():
+			return true
+	return false
 
 
 # ── Input ─────────────────────────────────────────────────────────────────────

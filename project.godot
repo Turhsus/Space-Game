@@ -15,6 +15,10 @@ run/main_scene="uid://cuvei7qgxpr6n"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
 
+[autoload]
+
+CampaignManager="*res://scripts/core/CampaignManager.gd"
+
 [display]
 
 window/size/viewport_width=720

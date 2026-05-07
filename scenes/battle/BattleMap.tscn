@@ -90,6 +90,7 @@ highlight_scene = ExtResource("2_f2vqd")
 attack_highlight_scene = ExtResource("3_jsvqs")
 unit_scene = ExtResource("4_58xiw")
 enemy_stats = ExtResource("3_ihdph")
+player_start_cells = Array[Vector2i]([Vector2i(8, 8)])
 
 [node name="GridSystem" type="Node" parent="." unique_id=2087772055 node_paths=PackedStringArray("tile_map_layer")]
 script = ExtResource("3_m177x")
@@ -100,9 +101,6 @@ tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAIAAAAAAAA
 tile_set = SubResource("TileSet_lj7vy")
 
 [node name="Units" type="Node2D" parent="." unique_id=48591423]
-
-[node name="Unit" parent="Units" unique_id=1919054978 instance=ExtResource("4_58xiw")]
-start_cell = Vector2i(3, 3)
 
 [node name="Highlights" type="Node2D" parent="." unique_id=235568126]
 
