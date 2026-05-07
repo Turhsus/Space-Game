@@ -2,10 +2,12 @@
 
 [ext_resource type="Script" uid="uid://ctj0j6wbnhs2p" path="res://scripts/missions/MissionData.gd" id="1_mission"]
 [ext_resource type="Script" uid="uid://5v7kbf50dqm1" path="res://scripts/missions/EnemyPlacement.gd" id="1_ot4k5"]
+[ext_resource type="Resource" uid="uid://re7ichdavc0v" path="res://resources/units/enemy_basic.tres" id="2_oe7ij"]
 [ext_resource type="Script" uid="uid://cnp0xpve58eol" path="res://scripts/missions/DefeatAllEnemiesObjective.gd" id="2_prjbo"]
 
 [sub_resource type="Resource" id="Resource_ot4k5"]
 script = ExtResource("1_ot4k5")
+stats = ExtResource("2_oe7ij")
 cell = Vector2i(2, 2)
 metadata/_custom_type_script = "uid://5v7kbf50dqm1"
 

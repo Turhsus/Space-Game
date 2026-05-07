@@ -25,6 +25,9 @@ var game_over: bool = false
 
 
 func _ready() -> void:
+	if CampaignManager.next_mission != null:
+		mission = CampaignManager.next_mission
+
 	turn_controller = TurnController.new()
 	turn_controller.battle = self
 	add_child(turn_controller)
@@ -216,9 +219,12 @@ func _select(unit: Unit) -> void:
 	phase = Phase.SELECTED
 	reachable_cells = grid.get_reachable_cells(unit.current_cell, unit.stats.move_range)
 	_show_highlights(reachable_cells, highlight_scene)
+	unit.set_highlighted(true)
 
 
 func _deselect() -> void:
+	if selected_unit:
+		selected_unit.set_highlighted(false)
 	selected_unit = null
 	phase = Phase.IDLE
 	reachable_cells = []

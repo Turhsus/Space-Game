@@ -21,6 +21,7 @@ var character: CharacterData = null
 var current_cell: Vector2i
 var current_hp: int
 var has_acted: bool = false
+var _health_bar: HealthBar
 
 
 func _ready() -> void:
@@ -32,12 +33,23 @@ func _ready() -> void:
 	current_hp = stats.max_hp
 	current_cell = start_cell
 
+	_health_bar = HealthBar.new()
+	add_child(_health_bar)
+	_health_bar.set_health(current_hp, stats.max_hp)
+
 
 func take_damage(amount: int) -> void:
 	current_hp -= amount
 	print("%s took %d damage (hp: %d)" % [name, amount, current_hp])
+	if _health_bar:
+		_health_bar.set_health(current_hp, stats.max_hp)
 	if current_hp <= 0:
 		died.emit(self)
+
+
+func set_highlighted(highlighted: bool) -> void:
+	if _health_bar:
+		_health_bar.set_highlighted(highlighted)
 
 
 func set_acted(value: bool) -> void:

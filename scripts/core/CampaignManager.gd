@@ -5,6 +5,10 @@ extends Node
 
 var roster: Array[CharacterData] = []
 
+# Mission to be loaded by the next BattleMap. Set by MissionSelect before
+# changing scene; consumed by BattleMap._ready.
+var next_mission: MissionData = null
+
 
 func _ready() -> void:
 	var sigarus: CharacterData = preload("res://resources/characters/sigarus.tres")
