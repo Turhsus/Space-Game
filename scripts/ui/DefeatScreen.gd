@@ -14,3 +14,7 @@ func _ready() -> void:
 func show_defeat() -> void:
 	show()
 	audio.play()
+
+
+func _on_restart_pressed() -> void:
+	get_tree().reload_current_scene()
