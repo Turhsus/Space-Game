@@ -17,4 +17,4 @@ func show_victory() -> void:
 
 
 func _on_restart_pressed() -> void:
-	get_tree().reload_current_scene()
+	get_tree().change_scene_to_file("res://scenes/ui/MissionSelect.tscn")
