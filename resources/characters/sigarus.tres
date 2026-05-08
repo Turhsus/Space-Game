@@ -1,10 +1,12 @@
-[gd_resource type="Resource" script_class="CharacterData" format=3]
+[gd_resource type="Resource" script_class="CharacterData" format=3 uid="uid://dhrhtnkln5li0"]
 
-[ext_resource type="Script" path="res://scripts/units/CharacterData.gd" id="1_char"]
+[ext_resource type="Script" uid="uid://d3bx6kg7db34x" path="res://scripts/units/CharacterData.gd" id="1_char"]
+[ext_resource type="Texture2D" uid="uid://bqcvx48k5ikuf" path="res://assets/units/sigarusPlaceHolder.jpg" id="2_r6wnu"]
 [ext_resource type="Resource" uid="uid://bhw6mtn6ja5ab" path="res://resources/units/soldier.tres" id="2_stats"]
 
 [resource]
 script = ExtResource("1_char")
 display_name = "Sigarus"
+portrait = ExtResource("2_r6wnu")
 class_stats = ExtResource("2_stats")
 is_main_character = true

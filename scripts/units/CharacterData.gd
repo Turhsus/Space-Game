@@ -5,5 +5,6 @@ class_name CharacterData
 # Wraps a UnitStats (the class template) with per-character identity.
 
 @export var display_name: String = "Soldier"
+@export var portrait: Texture2D
 @export var class_stats: UnitStats
 @export var is_main_character: bool = false
