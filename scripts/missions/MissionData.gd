@@ -5,6 +5,7 @@ class_name MissionData
 # resources/missions/. BattleMap reads this to deploy units, place enemies,
 # and decide the win condition.
 
+@export var mission_id: int = 0
 @export var display_name: String = ""
 @export var description: String = ""
 @export var player_start_cells: Array[Vector2i] = []
@@ -22,3 +23,7 @@ class_name MissionData
 @export var pre_battle_vignette: VignetteData
 @export var victory_vignette: VignetteData
 @export var defeat_vignette: VignetteData
+
+# Optional per-mission hook. Subclass MissionBehavior to add turn-event logic
+# without growing this resource with mission-specific fields.
+@export var behavior: MissionBehavior

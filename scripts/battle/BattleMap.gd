@@ -340,6 +340,29 @@ func _finish_unit_action(unit: Unit) -> void:
 	refresh_fog()
 
 
+# ── Spawning ──────────────────────────────────────────────────────────────────
+
+func spawn_enemy(stats: UnitStats) -> void:
+	var candidates: Array[Vector2i] = []
+	for y in GridSystem.MAP_HEIGHT:
+		for x in GridSystem.MAP_WIDTH:
+			var c := Vector2i(x, y)
+			if grid.is_walkable(c):
+				candidates.append(c)
+	if candidates.is_empty():
+		return
+	candidates.shuffle()
+	var cell: Vector2i = candidates[0]
+	var enemy: Unit = unit_scene.instantiate() as Unit
+	enemy.stats = stats
+	enemy.faction = Unit.Faction.ENEMY
+	enemy.start_cell = cell
+	units_root.add_child(enemy)
+	_register_unit(enemy)
+	grid.place_unit(enemy, cell)
+	refresh_fog()
+
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 func _adjacent_enemy_cells(unit: Unit) -> Array[Vector2i]:

@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://dr4c6aro4gftg" path="res://base_tile.png" id="1_floor"]
 [ext_resource type="Resource" path="res://resources/tiles/plains.tres" id="2_plains"]
-[ext_resource type="Resource" path="res://resources/tiles/wall.tres" id="3_wall"]
+[ext_resource type="Resource" uid="uid://dhsd5d7ncdsv6" path="res://resources/tiles/wall.tres" id="3_wall"]
 [ext_resource type="Resource" path="res://resources/tiles/water.tres" id="4_water"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_plains"]

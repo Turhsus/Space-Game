@@ -1,0 +1,9 @@
+{
+  "missions": [
+    {
+      "id": 1,
+      "display_name": "A Surprise Attack",
+      "file": "resources/missions/first_mission.tres"
+    }
+  ]
+}

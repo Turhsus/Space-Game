@@ -8,6 +8,7 @@ class_name TurnController
 
 var battle: BattleMap
 var current_turn: Unit.Faction = Unit.Faction.PLAYER
+var _enemy_wave: int = 0
 
 
 func end_unit_turn(unit: Unit) -> void:
@@ -35,6 +36,9 @@ func _run_enemy_turn() -> void:
 		await get_tree().create_timer(0.3).timeout
 	if battle.game_over:
 		return
+	_enemy_wave += 1
+	if battle.mission and battle.mission.behavior:
+		battle.mission.behavior.on_enemy_turn_end(battle, _enemy_wave)
 	_start_player_turn()
 
 

@@ -10,7 +10,7 @@ class_name UnitStats
 @export var attack: int = 2
 
 @export_group("Vision")
-@export var detection_range: int = 8
+@export var detection_range: int = 5
 
 @export_group("Visuals")
 @export var texture: Texture2D

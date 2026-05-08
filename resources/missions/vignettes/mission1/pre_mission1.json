@@ -18,5 +18,10 @@
 		"speaker": "sigarus",
 		"side": "left",
 		"text": "Got it. Weapons ready, approaching drop site."
+	},	
+	{
+		"speaker": "lasturnAI",
+		"side": "left",
+		"text": "Good luck, englightened one. Eliminate all enemies, figure out what happened."
 	}
 ]
