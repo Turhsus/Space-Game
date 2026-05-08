@@ -1,8 +1,9 @@
 [gd_resource type="Resource" script_class="VignetteData" format=3 uid="uid://tpq71abih6p7"]
 
-[ext_resource type="Script" uid="uid://bpolalhotgwgd" path="res://scripts/missions/VignetteDialogueLine.gd" id="1_jltna"]
-[ext_resource type="Script" uid="uid://it5wq2jw4ph" path="res://scripts/missions/VignetteData.gd" id="2_7w0sk"]
+[ext_resource type="Script" uid="uid://bpolalhotgwgd" path="res://scripts/missions/VignetteDialogueLine.gd" id="1_i15li"]
+[ext_resource type="Script" uid="uid://it5wq2jw4ph" path="res://scripts/missions/VignetteData.gd" id="2_vglkp"]
 
 [resource]
-script = ExtResource("2_7w0sk")
+script = ExtResource("2_vglkp")
+json_source = "res://resources/missions/vignettes/mission1/pre_mission1.json"
 metadata/_custom_type_script = "uid://it5wq2jw4ph"

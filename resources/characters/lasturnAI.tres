@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3 uid="uid://c71a8to8sw6ny"]
+
+[ext_resource type="Script" uid="uid://d3bx6kg7db34x" path="res://scripts/units/CharacterData.gd" id="1_8ptfy"]
+[ext_resource type="Texture2D" uid="uid://bmbhkrpxt70du" path="res://assets/units/robotAIplaceholder.png" id="1_ao7hl"]
+
+[resource]
+script = ExtResource("1_8ptfy")
+display_name = "Lasturn AI"
+portrait = ExtResource("1_ao7hl")
+metadata/_custom_type_script = "uid://d3bx6kg7db34x"

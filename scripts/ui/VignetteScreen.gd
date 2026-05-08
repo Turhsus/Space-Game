@@ -19,10 +19,11 @@ var current_index: int = 0
 
 func _ready() -> void:
 	var vignette: VignetteData = CampaignManager.pending_vignette
-	if vignette == null or vignette.lines.is_empty():
+	var resolved := vignette.get_resolved_lines() if vignette != null else []
+	if resolved.is_empty():
 		_finish()
 		return
-	lines = vignette.lines
+	lines = resolved
 	_show_line(0)
 
 

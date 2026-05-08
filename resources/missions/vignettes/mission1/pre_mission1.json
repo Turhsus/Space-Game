@@ -1,0 +1,22 @@
+[
+	{
+		"speaker": "lasturnAI",
+		"side": "left",
+		"text": "Oh enlightened one, the research facility on planet Agros has gone dark. Please embark and investigate."
+	},
+	{
+		"speaker": "sigarus",
+		"side": "left",
+		"text": "Agros? Isn't that a small jungle planet on the edge of the system? What happened?"
+	},
+	{
+		"speaker": "lasturnAI",
+		"side": "left",
+		"text": "We don't know. The last transmission described something 'coming alive'. Expect resistance. Come armed."
+	},
+	{
+		"speaker": "sigarus",
+		"side": "left",
+		"text": "Got it. Weapons ready, approaching drop site."
+	}
+]

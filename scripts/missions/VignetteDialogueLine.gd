@@ -8,5 +8,5 @@ class_name VignetteDialogueLine
 enum Side { LEFT, RIGHT }
 
 @export var speaker: CharacterData
-@export var side: Side = Side.LEFT
+@export_enum("LEFT", "RIGHT") var side: int = Side.LEFT
 @export var text: String = ""
