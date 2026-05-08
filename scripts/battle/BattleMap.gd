@@ -26,6 +26,7 @@ var game_over: bool = false
 # Where the selected unit was standing before its current move/action.
 # Used by Undo to restore position when the player rejects the action.
 var pre_action_cell: Vector2i
+var fog_layer: FogLayer
 
 
 func _ready() -> void:
@@ -49,6 +50,12 @@ func _ready() -> void:
 	action_menu.attack_chosen.connect(_on_attack_chosen)
 	action_menu.wait_chosen.connect(_on_wait_chosen)
 	action_menu.undo_chosen.connect(_on_undo_chosen)
+
+	fog_layer = FogLayer.new()
+	fog_layer.name = "FogLayer"
+	add_child(fog_layer)
+	fog_layer.setup(grid)
+	refresh_fog()
 
 
 func _register_unit(unit: Unit) -> void:
@@ -316,9 +323,21 @@ func _on_undo_chosen() -> void:
 	_deselect()
 
 
+func refresh_fog() -> void:
+	var player_units: Array[Unit] = units_of_faction(Unit.Faction.PLAYER)
+	var visible_cells: Array[Vector2i] = grid.get_visible_cells(player_units)
+	fog_layer.refresh(visible_cells)
+	var visible_set: Dictionary = {}
+	for cell in visible_cells:
+		visible_set[cell] = true
+	for enemy in units_of_faction(Unit.Faction.ENEMY):
+		enemy.visible = visible_set.has(enemy.current_cell)
+
+
 func _finish_unit_action(unit: Unit) -> void:
 	_deselect()
 	turn_controller.end_unit_turn(unit)
+	refresh_fog()
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

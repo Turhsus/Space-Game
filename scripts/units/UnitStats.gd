@@ -9,6 +9,9 @@ class_name UnitStats
 @export var move_range: int = 4
 @export var attack: int = 2
 
+@export_group("Vision")
+@export var detection_range: int = 8
+
 @export_group("Visuals")
 @export var texture: Texture2D
 
