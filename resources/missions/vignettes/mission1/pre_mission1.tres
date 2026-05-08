@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="VignetteData" format=3 uid="uid://tpq71abih6p7"]
+
+[ext_resource type="Script" uid="uid://bpolalhotgwgd" path="res://scripts/missions/VignetteDialogueLine.gd" id="1_jltna"]
+[ext_resource type="Script" uid="uid://it5wq2jw4ph" path="res://scripts/missions/VignetteData.gd" id="2_7w0sk"]
+
+[resource]
+script = ExtResource("2_7w0sk")
+metadata/_custom_type_script = "uid://it5wq2jw4ph"

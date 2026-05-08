@@ -6,6 +6,7 @@ class_name MissionSelect
 
 const BATTLE_SCENE := "res://scenes/battle/BattleMap.tscn"
 const MAIN_MENU_SCENE := "res://scenes/ui/MainMenu.tscn"
+const VIGNETTE_SCENE := "res://scenes/ui/VignetteScreen.tscn"
 
 @export var missions: Array[MissionData] = []
 
@@ -24,7 +25,12 @@ func _ready() -> void:
 
 func _on_mission_pressed(mission: MissionData) -> void:
 	CampaignManager.next_mission = mission
-	get_tree().change_scene_to_file(BATTLE_SCENE)
+	if mission.pre_battle_vignette != null:
+		CampaignManager.pending_vignette = mission.pre_battle_vignette
+		CampaignManager.next_scene_after_vignette = BATTLE_SCENE
+		get_tree().change_scene_to_file(VIGNETTE_SCENE)
+	else:
+		get_tree().change_scene_to_file(BATTLE_SCENE)
 
 
 func _on_back_pressed() -> void:

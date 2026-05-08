@@ -17,3 +17,8 @@ class_name MissionData
 # runtime to drive movement, blocking, and combat modifiers. Paint the map in
 # the Godot editor — no coordinates in code.
 @export var terrain_scene: PackedScene
+
+# Optional vignette cutscenes. Leave null to skip straight to/from battle.
+@export var pre_battle_vignette: VignetteData
+@export var victory_vignette: VignetteData
+@export var defeat_vignette: VignetteData
