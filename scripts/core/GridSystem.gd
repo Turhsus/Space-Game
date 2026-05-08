@@ -10,8 +10,15 @@ const MAP_HEIGHT: int = 16
 # Drag the TileMapLayer node into this slot in the Inspector.
 @export var tile_map_layer: TileMapLayer
 
+# Returned by get_tile_type() for any cell that hasn't been explicitly assigned.
+@export var default_tile_type: TileType
+
 # Tracks which unit is standing on each cell. Key: Vector2i, Value: Unit node.
 var _units_by_cell: Dictionary = {}
+
+# Per-cell tile-type overrides. Cells not in this map fall back to default_tile_type.
+# Key: Vector2i, Value: TileType.
+var _tile_types_by_cell: Dictionary = {}
 
 # A* pathfinder for unit movement paths.
 var _astar: AStarGrid2D
@@ -20,7 +27,8 @@ var _astar: AStarGrid2D
 func _ready() -> void:
 	_astar = AStarGrid2D.new()
 	_astar.region = Rect2i(0, 0, MAP_WIDTH, MAP_HEIGHT)
-	_astar.cell_size = Vector2(64, 64)
+	# cell_size = 1 so per-point weight scales translate directly into MP cost.
+	_astar.cell_size = Vector2(1, 1)
 	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	_astar.update()
 
@@ -47,6 +55,9 @@ func is_walkable(cell: Vector2i) -> bool:
 	if not is_in_bounds(cell):
 		return false
 	if _units_by_cell.has(cell):
+		return false
+	var type: TileType = get_tile_type(cell)
+	if type == null or type.impassable:
 		return false
 	return true
 
@@ -80,46 +91,84 @@ func remove_unit(unit: Node2D) -> void:
 			return
 
 
+# ── Tile types ────────────────────────────────────────────────────────────────
+
+func get_tile_type(cell: Vector2i) -> TileType:
+	if _tile_types_by_cell.has(cell):
+		return _tile_types_by_cell[cell]
+	# No painted tile — treat as impassable void.
+	if tile_map_layer == null or tile_map_layer.get_cell_source_id(cell) == -1:
+		return null
+	return default_tile_type
+
+
+func set_tile_type(cell: Vector2i, type: TileType) -> void:
+	if type == null:
+		_tile_types_by_cell.erase(cell)
+	else:
+		_tile_types_by_cell[cell] = type
+
+
 # ── Reachability (BFS) ────────────────────────────────────────────────────────
 
 func get_reachable_cells(start: Vector2i, max_range: int) -> Array[Vector2i]:
-	# Breadth-first search outward from `start`, expanding to 4 neighbors per step.
-	# Stops when movement budget is exhausted.
-	var reachable: Array[Vector2i] = []
+	# Dijkstra over the 4-neighbour grid. Entering a cell costs that cell's
+	# tile_type.move_cost (e.g. plains=1, water=2). Returns every cell reachable
+	# within `max_range` movement points, excluding the start cell itself.
 	var visited: Dictionary = { start: 0 }
-	var queue: Array[Vector2i] = [start]
+	var frontier: Array = [[0, start]]
 
-	while not queue.is_empty():
-		var current: Vector2i = queue.pop_front()
-		var cost: int = visited[current]
+	while not frontier.is_empty():
+		# Linear-scan min: fine for 16x16 with small move budgets.
+		var min_idx: int = 0
+		for i in frontier.size():
+			if frontier[i][0] < frontier[min_idx][0]:
+				min_idx = i
+		var entry: Array = frontier[min_idx]
+		frontier.remove_at(min_idx)
+		var cost: int = entry[0]
+		var current: Vector2i = entry[1]
 
-		if cost > 0:
-			reachable.append(current)
-
-		if cost >= max_range:
+		if cost > visited[current]:
 			continue
 
 		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var neighbor: Vector2i = current + offset
-			if visited.has(neighbor):
-				continue
 			if not is_in_bounds(neighbor):
 				continue
 			if _units_by_cell.has(neighbor):
 				continue
-			visited[neighbor] = cost + 1
-			queue.append(neighbor)
+			var neighbor_type: TileType = get_tile_type(neighbor)
+			if neighbor_type == null or neighbor_type.impassable:
+				continue
+			var enter_cost: int = neighbor_type.move_cost if neighbor_type else 1
+			var new_cost: int = cost + enter_cost
+			if new_cost > max_range:
+				continue
+			if visited.has(neighbor) and visited[neighbor] <= new_cost:
+				continue
+			visited[neighbor] = new_cost
+			frontier.append([new_cost, neighbor])
 
+	var reachable: Array[Vector2i] = []
+	for cell in visited.keys():
+		if cell != start:
+			reachable.append(cell)
 	return reachable
 
 
 # ── Pathfinding (A*) ──────────────────────────────────────────────────────────
 
 func find_path(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
-	# Refresh blocked cells (units block paths, except the unit at the start).
+	# Refresh per-cell blocking and weight. Units block (except the path's start);
+	# impassable tile types always block. Weight scale = move_cost so paths prefer
+	# cheaper terrain (e.g. route around water rather than through it).
 	for y in MAP_HEIGHT:
 		for x in MAP_WIDTH:
 			var c: Vector2i = Vector2i(x, y)
-			var blocked: bool = _units_by_cell.has(c) and c != from_cell
-			_astar.set_point_solid(c, blocked)
+			var unit_blocks: bool = _units_by_cell.has(c) and c != from_cell
+			var type: TileType = get_tile_type(c)
+			var tile_blocks: bool = type == null or type.impassable
+			_astar.set_point_solid(c, unit_blocks or tile_blocks)
+			_astar.set_point_weight_scale(c, float(type.move_cost) if type else 1.0)
 	return _astar.get_id_path(from_cell, to_cell)

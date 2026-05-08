@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://5v7kbf50dqm1" path="res://scripts/missions/EnemyPlacement.gd" id="1_ot4k5"]
 [ext_resource type="Resource" uid="uid://re7ichdavc0v" path="res://resources/units/enemy_basic.tres" id="2_oe7ij"]
 [ext_resource type="Script" uid="uid://cnp0xpve58eol" path="res://scripts/missions/DefeatAllEnemiesObjective.gd" id="2_prjbo"]
+[ext_resource type="PackedScene" uid="uid://cr3kdihm6j67q" path="res://scenes/missions/first_mission_terrain.tscn" id="3_terrain"]
 
 [sub_resource type="Resource" id="Resource_ot4k5"]
 script = ExtResource("1_ot4k5")
@@ -22,3 +23,4 @@ description = "Sigarus finds himself caught out by a mysterious enemy in a scien
 player_start_cells = Array[Vector2i]([Vector2i(8, 8)])
 enemy_placements = Array[ExtResource("1_ot4k5")]([SubResource("Resource_ot4k5")])
 objective = SubResource("Resource_oe7ij")
+terrain_scene = ExtResource("3_terrain")

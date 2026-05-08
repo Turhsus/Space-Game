@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TileType" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/TileType.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Wall"
+move_cost = 1
+impassable = true
+defense_bonus = 0

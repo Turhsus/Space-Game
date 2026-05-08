@@ -1,0 +1,78 @@
+# Space Tactics
+
+A 2D space-themed turn-based tactical strategy game built in Godot 4 (GDScript), inspired by Fire Emblem and XCOM. Grid-based combat on space maps; player commands a squad across a campaign of missions.
+
+## File Structure
+
+```
+scripts/
+  core/
+    GridSystem.gd          — tile queries, BFS reachability, A* pathfinding; child of BattleMap
+    CampaignManager.gd     — persistent squad roster held in memory across battles
+  battle/
+    BattleMap.gd           — root battle scene; deploys units, drives game loop
+    TurnController.gd      — player → enemy → player turn cycle; BattleMap calls end_unit_turn()
+    CombatCalculator.gd    — stateless static methods for hit/damage/crit resolution
+    AIBehavior.gd          — base class for enemy AI; subclass and override take_turn()
+    GreedyMeleeAI.gd       — concrete AI: moves toward nearest player unit and attacks
+    BattleCamera.gd        — camera pan/zoom for the battle map
+    TileType.gd            — Resource data for a tile type (move cost, defence bonus, etc.)
+  missions/
+    MissionData.gd         — Resource authoring data for one mission (unit placement, objective)
+    Objective.gd           — base class for win conditions; subclass and override is_satisfied()
+    DefeatAllEnemiesObjective.gd — concrete objective: win when all enemies are dead
+    EnemyPlacement.gd      — Resource describing where enemies spawn in a mission
+  units/
+    Unit.gd                — single unit on the map; GridSystem handles placement/movement
+    UnitStats.gd           — Resource subclass; HP, ATK, MOV, etc.
+    CharacterData.gd       — persistent character identity (name, portrait, base stats)
+    HealthBar.gd           — UI bar displayed above a unit
+  ui/
+    ActionMenu.gd          — in-battle action popup (Move, Attack, Wait, etc.)
+    MainMenu.gd            — title screen
+    MissionSelect.gd       — mission selection screen
+    VictoryScreen.gd       — end-of-battle victory overlay
+    DefeatScreen.gd        — end-of-battle defeat overlay
+
+scenes/
+  battle/
+    BattleMap.tscn         — main battle scene root
+    CellHighlight.tscn     — blue movement-range overlay tile
+    AttackHighlight.tscn   — red attack-range overlay tile
+    WallTile.tscn          — impassable wall tile visual
+  units/
+    Unit.tscn              — player unit scene
+    Enemy.tscn             — enemy unit scene
+  missions/
+    first_mission_terrain.tscn — hand-authored tilemap for the first mission
+  ui/
+    ActionMenu.tscn        — in-battle action popup
+    MainMenu.tscn          — title screen
+    MissionSelect.tscn     — mission selection screen
+    VictoryScreen.tscn     — victory overlay
+    DefeatScreen.tscn      — defeat overlay
+
+resources/
+  missions/
+    first_mission.tres     — MissionData for mission 1
+  units/
+    soldier.tres           — UnitStats for the player soldier archetype
+    enemy_basic.tres       — UnitStats for the basic enemy archetype
+  characters/
+    sigarus.tres           — CharacterData for Sigarus (player character)
+  tiles/
+    plains.tres            — TileType: passable, no bonus
+    wall.tres              — TileType: impassable
+    water.tres             — TileType: impassable (or high cost)
+    terrain_tile_set.tres  — Godot TileSet bundling all tile visuals
+```
+
+## Conventions
+
+- `GridSystem` is the single source of truth for tile↔unit mapping; never move a Unit without telling GridSystem.
+- Tile coordinates use `Vector2i`; world coordinates use `Vector2`.
+- `CombatCalculator` is stateless — all methods are `static`.
+- Resources (`.tres`) are authored in the Godot inspector; never hardcode stats or map data in scripts.
+- AI subclasses live in `scripts/battle/`; Objective subclasses live in `scripts/missions/`.
+- Scene signals flow upward; no global singletons.
+- Downed units are "exhausted" for the mission only — no permadeath.
