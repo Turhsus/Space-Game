@@ -17,6 +17,12 @@ class_name TileType
 # pits, and other terrain that fully blocks movement.
 @export var impassable: bool = false
 
+@export_group("Vision")
+# Vision budget consumed when a ray passes through this tile, or when a unit
+# stands on it (cost - 1 is subtracted from detection_range while standing).
+# 1 = clear terrain (no penalty). 100 = fully blocks LOS (use for walls).
+@export var detection_cost: int = 1
+
 @export_group("Combat")
 # Flat defense bonus granted to a unit standing on this tile when attacked.
 @export var defense_bonus: int = 0

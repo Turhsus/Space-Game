@@ -52,6 +52,7 @@ func _start_player_turn() -> void:
 		unit.set_acted(false)
 	for unit in battle.units_of_faction(Unit.Faction.ENEMY):
 		unit.set_acted(false)
+	battle.refresh_fog()
 
 
 func _all_units_acted(faction: Unit.Faction) -> bool:

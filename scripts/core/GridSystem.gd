@@ -157,6 +157,77 @@ func get_reachable_cells(start: Vector2i, max_range: int) -> Array[Vector2i]:
 	return reachable
 
 
+# ── Fog of war / visibility ───────────────────────────────────────────────────
+
+func get_visible_cells(player_units: Array[Unit]) -> Array[Vector2i]:
+	# Returns all cells visible to any player unit. Each unit casts rays outward
+	# within its detection_range; walls (detection_cost >= 100) block all rays
+	# passing through them.
+	var visible: Dictionary = {}
+	for unit in player_units:
+		if not is_instance_valid(unit) or unit.is_queued_for_deletion():
+			continue
+		if unit.stats == null:
+			continue
+		var origin: Vector2i = unit.current_cell
+		var base_range: int = unit.stats.detection_range
+		var stand_type: TileType = get_tile_type(origin)
+		var effective_range: int = base_range
+		if stand_type and stand_type.detection_cost > 1:
+			effective_range = maxi(base_range - (stand_type.detection_cost - 1), 0)
+		visible[origin] = true
+		var range_sq: int = effective_range * effective_range
+		for dy in range(-effective_range, effective_range + 1):
+			for dx in range(-effective_range, effective_range + 1):
+				if dx * dx + dy * dy > range_sq:
+					continue
+				var target: Vector2i = origin + Vector2i(dx, dy)
+				if not is_in_bounds(target):
+					continue
+				if _has_clear_los(origin, target):
+					visible[target] = true
+	var result: Array[Vector2i] = []
+	for cell in visible.keys():
+		result.append(cell)
+	return result
+
+
+func _has_clear_los(origin: Vector2i, target: Vector2i) -> bool:
+	# Walks Bresenham's line from origin to target; returns false if any
+	# intermediate cell has detection_cost >= 100 (hard vision block).
+	var path: Array[Vector2i] = _bresenham_line(origin, target)
+	for i in range(1, path.size() - 1):
+		var type: TileType = get_tile_type(path[i])
+		if type == null or type.detection_cost >= 100:
+			return false
+	return true
+
+
+func _bresenham_line(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var x0: int = from_cell.x
+	var y0: int = from_cell.y
+	var x1: int = to_cell.x
+	var y1: int = to_cell.y
+	var dx: int = absi(x1 - x0)
+	var dy: int = absi(y1 - y0)
+	var sx: int = 1 if x0 < x1 else -1
+	var sy: int = 1 if y0 < y1 else -1
+	var err: int = dx - dy
+	while true:
+		cells.append(Vector2i(x0, y0))
+		if x0 == x1 and y0 == y1:
+			break
+		var e2: int = 2 * err
+		if e2 > -dy:
+			err -= dy
+			x0 += sx
+		if e2 < dx:
+			err += dx
+			y0 += sy
+	return cells
+
+
 # ── Pathfinding (A*) ──────────────────────────────────────────────────────────
 
 func find_path(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
