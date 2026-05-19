@@ -11,6 +11,7 @@ const VIGNETTE_SCENE := "res://scenes/ui/VignetteScreen.tscn"
 @export var missions: Array[MissionData] = []
 
 @onready var mission_list: VBoxContainer = $MissionList
+@onready var roster_status: Label = $RosterStatus
 
 
 func _ready() -> void:
@@ -21,6 +22,7 @@ func _ready() -> void:
 		btn.text = mission.display_name if mission.display_name != "" else "Unnamed Mission"
 		btn.pressed.connect(_on_mission_pressed.bind(mission))
 		mission_list.add_child(btn)
+	_refresh_roster_status()
 
 
 func _on_mission_pressed(mission: MissionData) -> void:
@@ -35,3 +37,26 @@ func _on_mission_pressed(mission: MissionData) -> void:
 
 func _on_back_pressed() -> void:
 	get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+
+
+func _on_advance_day_pressed() -> void:
+	CampaignManager.advance_day()
+	_refresh_roster_status()
+
+
+func _refresh_roster_status() -> void:
+	var text := "Roster:"
+	for character in CampaignManager.roster:
+		var status: CharacterStatus = CampaignManager.get_status(character)
+		var state_text := "?"
+		if status != null:
+			match status.wound_state:
+				CharacterStatus.WoundState.HEALTHY:
+					state_text = "Healthy"
+				CharacterStatus.WoundState.WOUNDED:
+					var day_word := "day" if status.days_to_recover == 1 else "days"
+					state_text = "Wounded (%d %s)" % [status.days_to_recover, day_word]
+				CharacterStatus.WoundState.DEAD:
+					state_text = "Dead"
+		text += "\n  %s — %s" % [character.display_name, state_text]
+	roster_status.text = text
