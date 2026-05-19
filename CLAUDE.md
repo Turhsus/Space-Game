@@ -17,6 +17,7 @@ scripts/
     GreedyMeleeAI.gd       — concrete AI: moves toward nearest player unit and attacks
     BattleCamera.gd        — camera pan/zoom for the battle map
     TileType.gd            — Resource data for a tile type (move cost, defence bonus, etc.)
+    ObjectType.gd          — Resource data for a map object (impassable, detection_cost, interactable)
   missions/
     MissionData.gd         — Resource authoring data for one mission (unit placement, objective)
     Objective.gd           — base class for win conditions; subclass and override is_satisfied()
@@ -44,7 +45,7 @@ scenes/
     Unit.tscn              — player unit scene
     Enemy.tscn             — enemy unit scene
   missions/
-    first_mission_terrain.tscn — hand-authored tilemap for the first mission
+    first_mission_terrain.tscn — Node2D root with TerrainLayer (ground tiles) and ObjectsLayer (objects)
   ui/
     ActionMenu.tscn        — in-battle action popup
     MainMenu.tscn          — title screen
@@ -70,6 +71,8 @@ resources/
 ## Conventions
 
 - `GridSystem` is the single source of truth for tile↔unit mapping; never move a Unit without telling GridSystem.
+- Objects live on `ObjectsLayer` (a second TileMapLayer sibling of `TerrainLayer`). Each tile in that layer must have an `ObjectType` resource in its `object_type` custom data slot. GridSystem tracks objects in `_objects_by_cell`; use `set_object`/`get_object_at`/`remove_object`.
+- Terrain scenes must have a `Node2D` root named `TerrainRoot` with `TerrainLayer` and `ObjectsLayer` as children. `BattleMap._load_terrain()` looks up both by name.
 - Tile coordinates use `Vector2i`; world coordinates use `Vector2`.
 - `CombatCalculator` is stateless — all methods are `static`.
 - Resources (`.tres`) are authored in the Godot inspector; never hardcode stats or map data in scripts.

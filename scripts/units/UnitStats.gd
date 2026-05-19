@@ -17,6 +17,7 @@ class_name UnitStats
 
 @export_group("Audio")
 @export var death_sound: AudioStream
+@export var arrival_sound: AudioStream
 
 @export_group("AI")
 @export var ai_behavior: AIBehavior

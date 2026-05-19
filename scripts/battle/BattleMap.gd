@@ -82,18 +82,29 @@ func _deploy_roster() -> void:
 
 
 func _load_terrain() -> void:
-	# The mission's terrain_scene root is a single TileMapLayer holding every
-	# painted cell. The shared TileSet's "tile_type" custom data layer maps
-	# each atlas tile to a TileType resource (plains.tres, wall.tres, water.tres);
-	# at runtime we read that mapping and register types with GridSystem.
-	# The painted graphic itself is the in-game visual.
+	# Terrain scenes use a Node2D root ("TerrainRoot") with two TileMapLayer
+	# children: "TerrainLayer" for ground tiles and "ObjectsLayer" for
+	# paintable objects. The TileSet custom data layer "tile_type" maps each
+	# terrain tile to a TileType resource; "object_type" maps each object tile
+	# to an ObjectType resource.
 	if mission == null or mission.terrain_scene == null:
 		return
-	var terrain_layer: TileMapLayer = mission.terrain_scene.instantiate() as TileMapLayer
+	var terrain_root: Node = mission.terrain_scene.instantiate()
+	terrain_overlay.add_child(terrain_root)
+
+	var terrain_layer: TileMapLayer
+	var objects_layer: TileMapLayer
+	if terrain_root is TileMapLayer:
+		# Legacy format: root is directly the terrain layer (no objects support).
+		terrain_layer = terrain_root as TileMapLayer
+	else:
+		terrain_layer = terrain_root.get_node_or_null("TerrainLayer") as TileMapLayer
+		objects_layer = terrain_root.get_node_or_null("ObjectsLayer") as TileMapLayer
+
 	if terrain_layer == null:
-		push_warning("Mission terrain_scene root is not a TileMapLayer.")
+		push_warning("Mission terrain_scene has no TileMapLayer named 'TerrainLayer'.")
 		return
-	terrain_overlay.add_child(terrain_layer)
+
 	# GridSystem uses this layer for cell <-> world conversion; must be set
 	# before any units are placed.
 	grid.tile_map_layer = terrain_layer
@@ -104,6 +115,16 @@ func _load_terrain() -> void:
 		var type: TileType = data.get_custom_data("tile_type") as TileType
 		if type:
 			grid.set_tile_type(cell, type)
+
+	if objects_layer == null:
+		return
+	for cell in objects_layer.get_used_cells():
+		var data: TileData = objects_layer.get_cell_tile_data(cell)
+		if data == null:
+			continue
+		var type: ObjectType = data.get_custom_data("object_type") as ObjectType
+		if type:
+			grid.set_object(cell, type)
 
 
 func _deploy_enemies() -> void:

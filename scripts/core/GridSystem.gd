@@ -20,6 +20,10 @@ var _units_by_cell: Dictionary = {}
 # Key: Vector2i, Value: TileType.
 var _tile_types_by_cell: Dictionary = {}
 
+# Per-cell objects painted on the ObjectsLayer. At most one per cell.
+# Key: Vector2i, Value: ObjectType.
+var _objects_by_cell: Dictionary = {}
+
 # A* pathfinder for unit movement paths.
 var _astar: AStarGrid2D
 
@@ -59,6 +63,9 @@ func is_walkable(cell: Vector2i) -> bool:
 	var type: TileType = get_tile_type(cell)
 	if type == null or type.impassable:
 		return false
+	var obj: ObjectType = get_object_at(cell)
+	if obj != null and obj.impassable:
+		return false
 	return true
 
 
@@ -67,7 +74,6 @@ func is_walkable(cell: Vector2i) -> bool:
 func place_unit(unit: Node2D, cell: Vector2i) -> void:
 	_units_by_cell[cell] = unit
 	unit.position = cell_to_world(cell)
-
 
 func get_unit_at(cell: Vector2i) -> Node2D:
 	return _units_by_cell.get(cell)
@@ -109,6 +115,23 @@ func set_tile_type(cell: Vector2i, type: TileType) -> void:
 		_tile_types_by_cell[cell] = type
 
 
+# ── Object tracking ───────────────────────────────────────────────────────────
+
+func set_object(cell: Vector2i, type: ObjectType) -> void:
+	if type == null:
+		_objects_by_cell.erase(cell)
+	else:
+		_objects_by_cell[cell] = type
+
+
+func get_object_at(cell: Vector2i) -> ObjectType:
+	return _objects_by_cell.get(cell)
+
+
+func remove_object(cell: Vector2i) -> void:
+	_objects_by_cell.erase(cell)
+
+
 # ── Reachability (BFS) ────────────────────────────────────────────────────────
 
 func get_reachable_cells(start: Vector2i, max_range: int) -> Array[Vector2i]:
@@ -140,6 +163,9 @@ func get_reachable_cells(start: Vector2i, max_range: int) -> Array[Vector2i]:
 				continue
 			var neighbor_type: TileType = get_tile_type(neighbor)
 			if neighbor_type == null or neighbor_type.impassable:
+				continue
+			var neighbor_obj: ObjectType = get_object_at(neighbor)
+			if neighbor_obj != null and neighbor_obj.impassable:
 				continue
 			var enter_cost: int = neighbor_type.move_cost if neighbor_type else 1
 			var new_cost: int = cost + enter_cost
@@ -200,6 +226,9 @@ func _has_clear_los(origin: Vector2i, target: Vector2i) -> bool:
 		var type: TileType = get_tile_type(path[i])
 		if type == null or type.detection_cost >= 100:
 			return false
+		var obj: ObjectType = get_object_at(path[i])
+		if obj != null and obj.detection_cost >= 100:
+			return false
 	return true
 
 
@@ -240,6 +269,8 @@ func find_path(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
 			var unit_blocks: bool = _units_by_cell.has(c) and c != from_cell
 			var type: TileType = get_tile_type(c)
 			var tile_blocks: bool = type == null or type.impassable
-			_astar.set_point_solid(c, unit_blocks or tile_blocks)
+			var obj: ObjectType = get_object_at(c)
+			var obj_blocks: bool = obj != null and obj.impassable
+			_astar.set_point_solid(c, unit_blocks or tile_blocks or obj_blocks)
 			_astar.set_point_weight_scale(c, float(type.move_cost) if type else 1.0)
 	return _astar.get_id_path(from_cell, to_cell)

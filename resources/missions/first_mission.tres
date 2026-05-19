@@ -6,7 +6,7 @@
 [ext_resource type="Script" uid="uid://cnp0xpve58eol" path="res://scripts/missions/DefeatAllEnemiesObjective.gd" id="2_prjbo"]
 [ext_resource type="PackedScene" uid="uid://cr3kdihm6j67q" path="res://scenes/missions/first_mission_terrain.tscn" id="3_terrain"]
 [ext_resource type="Resource" uid="uid://tpq71abih6p7" path="res://resources/missions/vignettes/mission1/pre_mission1.tres" id="4_sgcpr"]
-[ext_resource type="Script" path="res://scripts/missions/EnemySpawnBehavior.gd" id="5_spawn"]
+[ext_resource type="Script" uid="uid://d05ov5r1jkpci" path="res://scripts/missions/EnemySpawnBehavior.gd" id="5_spawn"]
 
 [sub_resource type="Resource" id="Resource_spawn"]
 script = ExtResource("5_spawn")
