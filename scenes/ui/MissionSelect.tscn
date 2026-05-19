@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://2y731k4wg403"]
+[gd_scene format=3 uid="uid://dllhpuccgflnb"]
 
-[ext_resource type="Script" uid="uid://yfsgxdd1rmqe" path="res://scripts/ui/MissionSelect.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/MissionSelect.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://ctj0j6wbnhs2p" path="res://scripts/missions/MissionData.gd" id="2_vdxnj"]
 [ext_resource type="Resource" uid="uid://c73yji4hxf1ot" path="res://resources/missions/first_mission.tres" id="3_dhwgo"]
 
@@ -72,4 +72,31 @@ grow_vertical = 2
 theme_override_font_sizes/font_size = 24
 text = "Back"
 
+[node name="RosterStatus" type="Label" parent="." unique_id=344263560]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -340.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 220.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 16
+text = "Roster"
+
+[node name="AdvanceDayButton" type="Button" parent="." unique_id=1279032755]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 230.0
+offset_right = -20.0
+offset_bottom = 270.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 18
+text = "Advance Day (debug)"
+
 [connection signal="pressed" from="BackButton" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="AdvanceDayButton" to="." method="_on_advance_day_pressed"]

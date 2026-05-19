@@ -5,7 +5,7 @@ extends Node
 
 var roster: Array[CharacterData] = []
 
-# Mission to be loaded by the next BattleMap. Set by MissionSelect before
+# Mission to be loaded by the next BattleMap. Set by WorldMap before
 # changing scene; consumed by BattleMap._ready.
 var next_mission: MissionData = null
 

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="WorldNode" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/campaign/WorldNode.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"outpost"
+display_name = "Outpost"
+is_hq = false

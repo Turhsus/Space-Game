@@ -9,6 +9,11 @@ scripts/
   core/
     GridSystem.gd          — tile queries, BFS reachability, A* pathfinding; child of BattleMap
     CampaignManager.gd     — persistent squad roster held in memory across battles
+  campaign/
+    WorldNode.gd           — Resource: id, display_name, mission, is_hq
+    WorldEdge.gd           — Resource: from_id, to_id, travel_days
+    WorldGraph.gd          — Resource: array of WorldNode + array of WorldEdge; get_node/get_edge helpers
+    WorldMap.gd            — post-MainMenu screen; routes node clicks to missions
   battle/
     BattleMap.gd           — root battle scene; deploys units, drives game loop
     TurnController.gd      — player → enemy → player turn cycle; BattleMap calls end_unit_turn()
@@ -31,9 +36,10 @@ scripts/
   ui/
     ActionMenu.gd          — in-battle action popup (Move, Attack, Wait, etc.)
     MainMenu.gd            — title screen
-    MissionSelect.gd       — mission selection screen
     VictoryScreen.gd       — end-of-battle victory overlay
     DefeatScreen.gd        — end-of-battle defeat overlay
+    world_map/
+      WorldNodeMarker.gd   — clickable Button marker; emits node_pressed(node_id)
 
 scenes/
   battle/
@@ -46,14 +52,20 @@ scenes/
     Enemy.tscn             — enemy unit scene
   missions/
     first_mission_terrain.tscn — Node2D root with TerrainLayer (ground tiles) and ObjectsLayer (objects)
+  campaign/
+    WorldMap.tscn          — post-MainMenu world map screen
   ui/
     ActionMenu.tscn        — in-battle action popup
     MainMenu.tscn          — title screen
-    MissionSelect.tscn     — mission selection screen
     VictoryScreen.tscn     — victory overlay
     DefeatScreen.tscn      — defeat overlay
+    world_map/
+      WorldNodeMarker.tscn — clickable button instanced into WorldMap.tscn
 
 resources/
+  world/
+    main_continent.tres    — WorldGraph: 3 nodes (hq, frontier, outpost) + 2 edges
+    nodes/                 — one .tres per WorldNode (hq, frontier, outpost)
   missions/
     first_mission.tres     — MissionData for mission 1
   units/

@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/world_map/WorldNodeMarker.gd" id="1"]
+
+[node name="WorldNodeMarker" type="Button"]
+custom_minimum_size = Vector2(160, 60)
+offset_right = 160.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 20
+text = "Node"
+script = ExtResource("1")
