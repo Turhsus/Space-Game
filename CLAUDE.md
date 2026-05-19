@@ -78,4 +78,14 @@ resources/
 - Resources (`.tres`) are authored in the Godot inspector; never hardcode stats or map data in scripts.
 - AI subclasses live in `scripts/battle/`; Objective subclasses live in `scripts/missions/`.
 - Scene signals flow upward; no global singletons.
-- Downed units are "exhausted" for the mission only — no permadeath.
+
+## Design docs
+
+The full game design and the scaling plan from prototype → campaign live in `docs/`. Read these when working on anything beyond a single-battle change.
+
+- [docs/design/overview.md](docs/design/overview.md) — pitch, themes (Andor + One Piece guerrilla rebellion), design pillars, setting TBD
+- [docs/design/world_and_progression.md](docs/design/world_and_progression.md) — ~15-node world graph, campaign loop, control mechanic, travel/time
+- [docs/design/characters_and_combat.md](docs/design/characters_and_combat.md) — persistent roster, wound states, conditional permadeath (supersedes earlier "no permadeath" design)
+- [docs/design/missions.md](docs/design/missions.md) — mission types (Route, Search & Destroy, Capture, Rescue, Recruit), per-node mission pools, terrain reuse, stakes (HIGH/LOW)
+- [docs/design/endings.md](docs/design/endings.md) — branching ending framework driven by `CampaignState` predicates
+- [docs/architecture/scaling_roadmap.md](docs/architecture/scaling_roadmap.md) — target file structure for the campaign layer + sequenced incremental build order (10 steps, each playable)
