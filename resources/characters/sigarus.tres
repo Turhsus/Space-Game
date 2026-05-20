@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" uid="uid://d3bx6kg7db34x" path="res://scripts/units/CharacterData.gd" id="1_char"]
+[ext_resource type="Script" uid="uid://6aki0ioa3x4r" path="res://scripts/units/UnitStats.gd" id="2_stats"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("2_stats")
+unit_name = "Sigarus"
+metadata/_custom_type_script = "uid://6aki0ioa3x4r"
+
+[resource]
+script = ExtResource("1_char")
+display_name = "Sigarus"
+class_stats = SubResource("Resource_stats")
+is_main_character = false
+metadata/_custom_type_script = "uid://d3bx6kg7db34x"

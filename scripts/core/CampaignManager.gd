@@ -5,6 +5,11 @@ extends Node
 
 const DEFAULT_WOUND_RECOVERY_DAYS: int = 3
 
+# Characters that exist in the roster before the player has played a battle.
+const STARTING_ROSTER_PATHS: Array[String] = [
+	"res://resources/characters/sigarus.tres",
+]
+
 # Reason a character left the active roster. Extend as additional departure
 # paths land (e.g. DEPARTED for voluntary leavers, TRAITOR for defections).
 enum DepartureReason { DEAD }
@@ -36,7 +41,14 @@ var next_scene_after_vignette: String = ""
 
 
 func _ready() -> void:
-	pass
+	_load_starting_roster()
+
+
+func _load_starting_roster() -> void:
+	for path in STARTING_ROSTER_PATHS:
+		var data: CharacterData = load(path)
+		if data != null:
+			recruit_character(data)
 
 
 func get_deployable() -> Array[CharacterData]:
@@ -103,6 +115,7 @@ func reset_campaign() -> void:
 	next_mission = null
 	pending_vignette = null
 	next_scene_after_vignette = ""
+	_load_starting_roster()
 
 
 func advance_day() -> void:
