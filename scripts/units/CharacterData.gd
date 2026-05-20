@@ -7,4 +7,6 @@ class_name CharacterData
 @export var display_name: String = "Soldier"
 @export var portrait: Texture2D
 @export var class_stats: UnitStats
+@export var character_class: CharacterClass
+@export var unique_ability: UniqueAbility
 @export var is_main_character: bool = false

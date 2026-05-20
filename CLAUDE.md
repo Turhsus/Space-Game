@@ -35,8 +35,10 @@ scripts/
   units/
     Unit.gd                — single unit on the map; faction = PLAYER/ENEMY/NEUTRAL/ALLY
     Character.gd           — Unit subclass for named roster members; adds character_data + Status (HEALTHY/WOUNDED/DEAD)
-    UnitStats.gd           — Resource subclass; HP, ATK, MOV, etc.
-    CharacterData.gd       — persistent character identity (name, portrait, base stats)
+    UnitStats.gd           — Resource: 5 base stats (Strength/Mana/Aura/Agility/Vitality); derived stats are computed from these + class
+    CharacterClass.gd      — Resource: a character's class (drives skill tree + derived-stat formulas — both TBD)
+    UniqueAbility.gd       — Resource: per-character unique ability (shape only — fields TBD)
+    CharacterData.gd       — persistent character identity (name, portrait, base stats, class, unique ability)
     HealthBar.gd           — UI bar displayed above a unit
   ui/
     ActionMenu.gd          — in-battle action popup (Move, Attack, Wait, etc.)
