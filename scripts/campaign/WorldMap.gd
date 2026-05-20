@@ -45,6 +45,10 @@ func _configure_marker(marker: WorldNodeMarker) -> void:
 	marker.text = world_node.display_name
 	if world_node.missions == null or world_node.missions.missions.is_empty():
 		marker.disabled = true
+		return
+	if CampaignManager.state != null and CampaignManager.state.is_node_locked(world_node.id):
+		marker.disabled = true
+		marker.text = "%s (LOCKED)" % world_node.display_name
 
 
 func _on_node_pressed(node_id: StringName) -> void:
@@ -53,6 +57,8 @@ func _on_node_pressed(node_id: StringName) -> void:
 	var world_node: WorldNode = graph.get_node(node_id)
 	if world_node == null or world_node.missions == null \
 			or world_node.missions.missions.is_empty():
+		return
+	if CampaignManager.state != null and CampaignManager.state.is_node_locked(node_id):
 		return
 	_pending_destination_node_id = node_id
 	mission_popup.show_for_node(world_node)

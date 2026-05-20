@@ -5,9 +5,16 @@ extends Node
 
 const DEFAULT_WOUND_RECOVERY_DAYS: int = 3
 
+# Reason a character left the active roster. Extend as additional departure
+# paths land (e.g. DEPARTED for voluntary leavers, TRAITOR for defections).
+enum DepartureReason { DEAD }
+
 var roster: Array[CharacterData] = []
 # CharacterData -> CharacterStatus. Kept in sync with roster.
 var statuses: Dictionary = {}
+# CharacterData -> DepartureReason. Records every character that has left the
+# roster; the union of `roster` and `departed.keys()` is the full known cast.
+var departed: Dictionary = {}
 
 # Long-lived campaign runtime (day counter, where the squad is). Lazily
 # initialized by WorldMap via ensure_state_initialized() so we don't couple
@@ -49,14 +56,49 @@ func get_status(character: CharacterData) -> CharacterStatus:
 	return statuses.get(character)
 
 
-func mark_wounded(character: CharacterData, recovery_days: int = DEFAULT_WOUND_RECOVERY_DAYS) -> void:
+# Apply the wound state machine for a roster character downed at battle end.
+# Healthy → Wounded (with recovery counter). Wounded → Dead (removed from
+# roster permanently; deploying a wounded unit is the gamble that turns into
+# permadeath).
+func resolve_downed(character: CharacterData, recovery_days: int = DEFAULT_WOUND_RECOVERY_DAYS) -> void:
 	var status: CharacterStatus = get_status(character)
 	if status == null:
 		return
-	if status.wound_state == CharacterStatus.WoundState.DEAD:
+	match status.wound_state:
+		CharacterStatus.WoundState.HEALTHY:
+			status.wound_state = CharacterStatus.WoundState.WOUNDED
+			status.days_to_recover = recovery_days
+		CharacterStatus.WoundState.WOUNDED:
+			status.wound_state = CharacterStatus.WoundState.DEAD
+			status.days_to_recover = 0
+			departed[character] = DepartureReason.DEAD
+			roster.erase(character)
+			statuses.erase(character)
+		CharacterStatus.WoundState.DEAD:
+			return
+
+
+func lock_node(node_id: StringName) -> void:
+	if state == null or node_id == &"":
 		return
-	status.wound_state = CharacterStatus.WoundState.WOUNDED
-	status.days_to_recover = recovery_days
+	if not state.is_node_locked(node_id):
+		state.locked_node_ids.append(node_id)
+
+
+# Wipes campaign progress. Called by GameOverScreen so a fresh Start from the
+# main menu re-seeds the squad at HQ with a clean roster.
+func reset_campaign() -> void:
+	roster.clear()
+	statuses.clear()
+	departed.clear()
+	state = null
+	next_assignment = null
+	next_mission = null
+	pending_vignette = null
+	next_scene_after_vignette = ""
+	var sigarus: CharacterData = preload("res://resources/characters/sigarus.tres")
+	roster.append(sigarus)
+	statuses[sigarus] = CharacterStatus.new()
 
 
 func advance_day() -> void:

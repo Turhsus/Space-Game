@@ -24,4 +24,5 @@ description = "A patrol has gone dark beyond the perimeter. Sweep the area."
 player_start_cells = Array[Vector2i]([Vector2i(8, 9)])
 enemy_placements = Array[ExtResource("1_place")]([SubResource("Resource_enemy_a")])
 objective = SubResource("Resource_objective")
+danger_level = 0
 terrain_scene = ExtResource("4_terrain")

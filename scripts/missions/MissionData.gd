@@ -5,12 +5,18 @@ class_name MissionData
 # resources/missions/. BattleMap reads this to deploy units, place enemies,
 # and decide the win condition.
 
+const DangerLevelScript = preload("res://scripts/missions/DangerLevel.gd")
+
 @export var mission_id: int = 0
 @export var display_name: String = ""
 @export var description: String = ""
 @export var player_start_cells: Array[Vector2i] = []
 @export var enemy_placements: Array[EnemyPlacement] = []
 @export var objective: Objective
+
+# Failure severity. LOW: a defeat locks the host node from further missions
+# but the campaign continues. HIGH: a defeat ends the campaign (game over).
+@export var danger_level: DangerLevelScript.Level = DangerLevelScript.Level.LOW
 
 # Per-mission terrain. The scene's root is a TileMapLayer using the shared
 # resources/tiles/terrain_tile_set.tres. Each atlas tile's "tile_type" custom

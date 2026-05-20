@@ -30,4 +30,5 @@ description = "A second patrol slips through the perimeter. Push them back."
 player_start_cells = Array[Vector2i]([Vector2i(8, 9)])
 enemy_placements = Array[ExtResource("1_ot4k5")]([SubResource("Resource_enemy_a"), SubResource("Resource_enemy_b")])
 objective = SubResource("Resource_objective")
+danger_level = 0
 terrain_scene = ExtResource("3_terrain")

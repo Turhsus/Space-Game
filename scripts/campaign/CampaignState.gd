@@ -7,3 +7,12 @@ class_name CampaignState
 
 @export var day: int = 1
 @export var squad_location: StringName = &""
+
+# Nodes locked out after a LOW-danger mission failure. WorldMap disables
+# their markers; the squad can still leave a locked node but cannot enter
+# new missions there.
+@export var locked_node_ids: Array[StringName] = []
+
+
+func is_node_locked(node_id: StringName) -> bool:
+	return node_id in locked_node_ids

@@ -3,6 +3,7 @@ class_name BattleMap
 
 const CharacterScript = preload("res://scripts/units/Character.gd")
 const CharacterStatusScript = preload("res://scripts/characters/CharacterStatus.gd")
+const DangerLevelScript = preload("res://scripts/missions/DangerLevel.gd")
 
 @onready var grid: GridSystem = $GridSystem
 @onready var units_root: Node2D = $Units
@@ -11,6 +12,7 @@ const CharacterStatusScript = preload("res://scripts/characters/CharacterStatus.
 @onready var action_menu: ActionMenu = $UI/ActionMenu
 @onready var victory_screen: VictoryScreen = $UI/VictoryScreen
 @onready var defeat_screen: DefeatScreen = $UI/DefeatScreen
+@onready var game_over_screen: Control = $UI/GameOverScreen
 @onready var death_sound: AudioStreamPlayer = $DeathSound
 
 @export var highlight_scene: PackedScene
@@ -227,16 +229,35 @@ func _end_battle(victorious: bool) -> void:
 		return
 	game_over = true
 	_resolve_wounds()
+	# An empty roster after wound resolution is terminal regardless of the
+	# mission outcome or its danger level — there is no squad to deploy next.
+	if CampaignManager.roster.is_empty():
+		game_over_screen.show_game_over()
+		return
 	if victorious:
 		victory_screen.show_victory()
 	else:
-		defeat_screen.show_defeat()
+		_resolve_defeat()
+
+
+func _resolve_defeat() -> void:
+	# HIGH-danger missions end the campaign outright. LOW-danger missions
+	# lock the host node so the squad can keep playing elsewhere.
+	var danger: int = DangerLevelScript.Level.LOW
+	if mission != null:
+		danger = mission.danger_level
+	if danger == DangerLevelScript.Level.HIGH:
+		game_over_screen.show_game_over()
+		return
+	if CampaignManager.state != null:
+		CampaignManager.lock_node(CampaignManager.state.squad_location)
+	defeat_screen.show_defeat()
 
 
 func _resolve_wounds() -> void:
 	for character in _deployed_characters:
 		if not _has_living_unit_for(character):
-			CampaignManager.mark_wounded(character)
+			CampaignManager.resolve_downed(character)
 
 
 func _has_living_unit_for(character: CharacterData) -> bool:

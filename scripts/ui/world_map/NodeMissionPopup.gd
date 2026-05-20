@@ -6,6 +6,11 @@ class_name NodeMissionPopup
 # chooses one, or cancelled when they back out. WorldMap owns the routing
 # decision (vignette vs. straight to battle).
 
+const DangerLevelScript = preload("res://scripts/missions/DangerLevel.gd")
+
+const DANGER_COLOR_HIGH := Color(0.95, 0.35, 0.35, 1)
+const DANGER_COLOR_LOW := Color(0.85, 0.85, 0.85, 1)
+
 signal mission_picked(mission: MissionData)
 signal cancelled
 
@@ -33,9 +38,18 @@ func show_for_node(node: WorldNode) -> void:
 	for mission in entries:
 		if mission == null:
 			continue
-		var button := Button.new()
-		button.text = mission.display_name
-		button.add_theme_font_size_override("font_size", 20)
-		button.pressed.connect(func() -> void: mission_picked.emit(mission))
-		_mission_list.add_child(button)
+		_mission_list.add_child(_build_entry(mission))
 	show()
+
+
+func _build_entry(mission: MissionData) -> Button:
+	var button := Button.new()
+	var danger_text: String = DangerLevelScript.display_name(mission.danger_level)
+	button.text = "%s   —   DANGER: %s" % [mission.display_name, danger_text]
+	button.add_theme_font_size_override("font_size", 20)
+	if mission.danger_level == DangerLevelScript.Level.HIGH:
+		button.add_theme_color_override("font_color", DANGER_COLOR_HIGH)
+	else:
+		button.add_theme_color_override("font_color", DANGER_COLOR_LOW)
+	button.pressed.connect(func() -> void: mission_picked.emit(mission))
+	return button

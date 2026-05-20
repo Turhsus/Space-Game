@@ -31,6 +31,7 @@ description = "Sigarus finds himself caught out by a mysterious enemy in a scien
 player_start_cells = Array[Vector2i]([Vector2i(8, 9)])
 enemy_placements = Array[ExtResource("1_ot4k5")]([SubResource("Resource_ot4k5")])
 objective = SubResource("Resource_oe7ij")
+danger_level = 1
 terrain_scene = ExtResource("3_terrain")
 pre_battle_vignette = ExtResource("4_sgcpr")
 behavior = SubResource("Resource_spawn")
