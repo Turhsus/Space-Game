@@ -9,7 +9,7 @@ var roster: Array[CharacterData] = []
 # CharacterData -> CharacterStatus. Kept in sync with roster.
 var statuses: Dictionary = {}
 
-# Mission to be loaded by the next BattleMap. Set by MissionSelect before
+# Mission to be loaded by the next BattleMap. Set by WorldMap before
 # changing scene; consumed by BattleMap._ready.
 var next_mission: MissionData = null
 

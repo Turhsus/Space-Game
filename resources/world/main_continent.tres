@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WorldGraph" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/campaign/WorldGraph.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/campaign/WorldNode.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/campaign/WorldEdge.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/world/nodes/hq.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/world/nodes/frontier.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/world/nodes/outpost.tres" id="6"]
+
+[sub_resource type="Resource" id="edge_hq_frontier"]
+script = ExtResource("3")
+from_id = &"hq"
+to_id = &"frontier"
+travel_days = 2
+
+[sub_resource type="Resource" id="edge_frontier_outpost"]
+script = ExtResource("3")
+from_id = &"frontier"
+to_id = &"outpost"
+travel_days = 3
+
+[resource]
+script = ExtResource("1")
+nodes = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+edges = Array[ExtResource("3")]([SubResource("edge_hq_frontier"), SubResource("edge_frontier_outpost")])

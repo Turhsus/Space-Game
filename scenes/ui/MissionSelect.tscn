@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://2y731k4wg403"]
+[gd_scene format=3 uid="uid://dllhpuccgflnb"]
 
-[ext_resource type="Script" uid="uid://yfsgxdd1rmqe" path="res://scripts/ui/MissionSelect.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/MissionSelect.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://ctj0j6wbnhs2p" path="res://scripts/missions/MissionData.gd" id="2_vdxnj"]
 [ext_resource type="Resource" uid="uid://c73yji4hxf1ot" path="res://resources/missions/first_mission.tres" id="3_dhwgo"]
 
