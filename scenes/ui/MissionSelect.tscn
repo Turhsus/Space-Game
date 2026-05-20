@@ -72,7 +72,7 @@ grow_vertical = 2
 theme_override_font_sizes/font_size = 24
 text = "Back"
 
-[node name="RosterStatus" type="Label" parent="." unique_id=344263560]
+[node name="RosterStatus" type="Label" parent="."]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -84,8 +84,9 @@ offset_bottom = 220.0
 grow_horizontal = 0
 theme_override_font_sizes/font_size = 16
 text = "Roster"
+vertical_alignment = 0
 
-[node name="AdvanceDayButton" type="Button" parent="." unique_id=1279032755]
+[node name="AdvanceDayButton" type="Button" parent="."]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0

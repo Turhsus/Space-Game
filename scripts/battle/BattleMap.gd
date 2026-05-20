@@ -27,6 +27,9 @@ var game_over: bool = false
 # Used by Undo to restore position when the player rejects the action.
 var pre_action_cell: Vector2i
 var fog_layer: FogLayer
+# Roster characters deployed into this battle. Used at end-of-battle to
+# determine which characters were downed and should enter the Wounded state.
+var _deployed_characters: Array[CharacterData] = []
 
 
 func _ready() -> void:
@@ -79,6 +82,7 @@ func _deploy_roster() -> void:
 		units_root.add_child(unit)
 		_register_unit(unit)
 		grid.place_unit(unit, unit.start_cell)
+		_deployed_characters.append(character)
 
 
 func _load_terrain() -> void:
@@ -160,8 +164,7 @@ func _check_victory() -> void:
 	if mission == null or mission.objective == null:
 		return
 	if mission.objective.is_satisfied(self):
-		game_over = true
-		victory_screen.show_victory()
+		_end_battle(true)
 
 
 func count_living_enemies() -> int:
@@ -178,16 +181,31 @@ func _check_defeat() -> void:
 	# Mission fails if the main character is downed.
 	var main: CharacterData = CampaignManager.get_main_character()
 	if main and not _has_living_unit_for(main):
-		game_over = true
-		defeat_screen.show_defeat()
+		_end_battle(false)
 		return
 	# A unit that just queue_free'd is still a child until end of frame —
 	# is_queued_for_deletion() filters it out so we count only living players.
 	for player in units_of_faction(Unit.Faction.PLAYER):
 		if not player.is_queued_for_deletion():
 			return
+	_end_battle(false)
+
+
+func _end_battle(victorious: bool) -> void:
+	if game_over:
+		return
 	game_over = true
-	defeat_screen.show_defeat()
+	_resolve_wounds()
+	if victorious:
+		victory_screen.show_victory()
+	else:
+		defeat_screen.show_defeat()
+
+
+func _resolve_wounds() -> void:
+	for character in _deployed_characters:
+		if not _has_living_unit_for(character):
+			CampaignManager.mark_wounded(character)
 
 
 func _has_living_unit_for(character: CharacterData) -> bool:
