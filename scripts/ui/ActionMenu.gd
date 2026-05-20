@@ -5,24 +5,30 @@ class_name ActionMenu
 # the BattleMap listens to in order to drive the next phase.
 
 signal attack_chosen
+signal talk_chosen
 signal wait_chosen
 signal undo_chosen
 
 @onready var attack_button: Button = $VBoxContainer/AttackButton
+@onready var talk_button: Button = $VBoxContainer/TalkButton
 @onready var wait_button: Button = $VBoxContainer/WaitButton
 @onready var undo_button: Button = $VBoxContainer/UndoButton
 
 
 func _ready() -> void:
 	attack_button.pressed.connect(_on_attack_pressed)
+	talk_button.pressed.connect(_on_talk_pressed)
 	wait_button.pressed.connect(_on_wait_pressed)
 	undo_button.pressed.connect(_on_undo_pressed)
 	hide()
 
 
 # can_attack: false greys out the Attack button when no enemy is in range.
-func show_menu(can_attack: bool) -> void:
+# can_talk: false hides the Talk button (contextual — only shown when adjacent
+# to a recruitable NPC).
+func show_menu(can_attack: bool, can_talk: bool = false) -> void:
 	attack_button.disabled = not can_attack
+	talk_button.visible = can_talk
 	show()
 
 
@@ -32,6 +38,11 @@ func hide_menu() -> void:
 
 func _on_attack_pressed() -> void:
 	attack_chosen.emit()
+	hide()
+
+
+func _on_talk_pressed() -> void:
+	talk_chosen.emit()
 	hide()
 
 

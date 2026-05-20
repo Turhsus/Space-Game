@@ -56,6 +56,15 @@ func get_status(character: CharacterData) -> CharacterStatus:
 	return statuses.get(character)
 
 
+# Adds a recruited character to the persistent roster as HEALTHY. Called by
+# BattleMap at end-of-battle for recruits who survived a victorious mission.
+func recruit_character(data: CharacterData) -> void:
+	if data == null or roster.has(data):
+		return
+	roster.append(data)
+	statuses[data] = CharacterStatus.new()
+
+
 # Apply the wound state machine for a roster character downed at battle end.
 # Healthy → Wounded (with recovery counter). Wounded → Dead (removed from
 # roster permanently; deploying a wounded unit is the gamble that turns into

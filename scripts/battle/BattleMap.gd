@@ -36,6 +36,9 @@ var fog_layer: FogLayer
 # Roster characters deployed into this battle. Used at end-of-battle to
 # determine which characters were downed and should enter the Wounded state.
 var _deployed_characters: Array[CharacterData] = []
+# Recruitable NPCs whose Talk action was taken this battle. Each survivor is
+# added to CampaignManager.roster on victory in _end_battle.
+var _recruited_characters: Array[CharacterData] = []
 
 
 func _ready() -> void:
@@ -55,8 +58,10 @@ func _ready() -> void:
 
 	_deploy_roster()
 	_deploy_enemies()
+	_deploy_npcs()
 
 	action_menu.attack_chosen.connect(_on_attack_chosen)
+	action_menu.talk_chosen.connect(_on_talk_chosen)
 	action_menu.wait_chosen.connect(_on_wait_chosen)
 	action_menu.undo_chosen.connect(_on_undo_chosen)
 
@@ -177,6 +182,24 @@ func _deploy_enemies() -> void:
 		grid.place_unit(enemy, placement.cell)
 
 
+# Spawns recruitable NPCs as NEUTRAL Characters. They participate in initiative
+# but have no AI so their turn auto-passes. Talk action flips faction to PLAYER.
+func _deploy_npcs() -> void:
+	if mission == null or character_scene == null:
+		return
+	for placement in mission.npc_placements:
+		if placement == null or placement.character_data == null:
+			continue
+		var npc = character_scene.instantiate()
+		npc.character_data = placement.character_data
+		npc.stats = placement.character_data.class_stats
+		npc.faction = Unit.Faction.NEUTRAL
+		npc.start_cell = placement.cell
+		units_root.add_child(npc)
+		_register_unit(npc)
+		grid.place_unit(npc, placement.cell)
+
+
 func _on_unit_died(unit: Unit) -> void:
 	if turn_controller:
 		turn_controller.on_unit_died(unit)
@@ -228,6 +251,8 @@ func _end_battle(victorious: bool) -> void:
 	if game_over:
 		return
 	game_over = true
+	if victorious:
+		_commit_recruits()
 	_resolve_wounds()
 	# An empty roster after wound resolution is terminal regardless of the
 	# mission outcome or its danger level — there is no squad to deploy next.
@@ -238,6 +263,15 @@ func _end_battle(victorious: bool) -> void:
 		victory_screen.show_victory()
 	else:
 		_resolve_defeat()
+
+
+# On a victorious end-of-battle, add every recruited character whose unit is
+# still alive to the persistent roster. Recruits downed during the same battle
+# are simply not added.
+func _commit_recruits() -> void:
+	for character in _recruited_characters:
+		if _has_living_unit_for(character):
+			CampaignManager.recruit_character(character)
 
 
 func _resolve_defeat() -> void:
@@ -394,8 +428,9 @@ func _deselect() -> void:
 func _enter_action_phase() -> void:
 	phase = Phase.AWAITING_ACTION
 	attack_target_cells = _adjacent_enemy_cells(selected_unit)
+	var can_talk: bool = _adjacent_recruitable_npc(selected_unit) != null
 	_position_menu_near_unit(selected_unit)
-	action_menu.show_menu(not attack_target_cells.is_empty())
+	action_menu.show_menu(not attack_target_cells.is_empty(), can_talk)
 
 
 func _position_menu_near_unit(unit: Unit) -> void:
@@ -409,6 +444,18 @@ func _position_menu_near_unit(unit: Unit) -> void:
 func _on_attack_chosen() -> void:
 	phase = Phase.ATTACK_TARGETING
 	_show_highlights(attack_target_cells, attack_highlight_scene)
+
+
+func _on_talk_chosen() -> void:
+	var npc = _adjacent_recruitable_npc(selected_unit)
+	if npc == null:
+		# Defensive: action menu shouldn't have shown Talk if there's no NPC.
+		_finish_unit_action(selected_unit)
+		return
+	npc.faction = Unit.Faction.PLAYER
+	if not _recruited_characters.has(npc.character_data):
+		_recruited_characters.append(npc.character_data)
+	_finish_unit_action(selected_unit)
 
 
 func _on_wait_chosen() -> void:
@@ -479,6 +526,24 @@ func _adjacent_enemy_cells(unit: Unit) -> Array[Vector2i]:
 		if occupant and occupant.faction != unit.faction:
 			cells.append(neighbor)
 	return cells
+
+
+# Returns the first 4-adjacent NEUTRAL Character with character_data set, or
+# null. Used to gate the Talk action in _enter_action_phase.
+func _adjacent_recruitable_npc(unit: Unit) -> CharacterScript:
+	var offsets: Array[Vector2i] = [
+		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
+	]
+	for offset in offsets:
+		var neighbor: Vector2i = unit.current_cell + offset
+		if not grid.is_in_bounds(neighbor):
+			continue
+		var occupant = grid.get_unit_at(neighbor)
+		if occupant is CharacterScript \
+				and occupant.faction == Unit.Faction.NEUTRAL \
+				and occupant.character_data != null:
+			return occupant
+	return null
 
 
 func _show_highlights(cells: Array[Vector2i], scene: PackedScene) -> void:
