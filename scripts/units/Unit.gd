@@ -6,17 +6,13 @@ class_name Unit
 
 signal died(unit: Unit)
 
-enum Faction { PLAYER, ENEMY }
+enum Faction { PLAYER, ENEMY, NEUTRAL, ALLY }
 
 @export var stats: UnitStats
 @export var faction: Faction = Faction.PLAYER
 @export var start_cell: Vector2i = Vector2i.ZERO
 
 @onready var sprite: Sprite2D = $Sprite2D
-
-# Set by BattleMap when this unit represents a roster character.
-# Null for code-spawned enemies and other transient units.
-var character: CharacterData = null
 
 var current_cell: Vector2i
 var current_hp: int

@@ -29,7 +29,8 @@ scripts/
     DefeatAllEnemiesObjective.gd — concrete objective: win when all enemies are dead
     EnemyPlacement.gd      — Resource describing where enemies spawn in a mission
   units/
-    Unit.gd                — single unit on the map; GridSystem handles placement/movement
+    Unit.gd                — single unit on the map; faction = PLAYER/ENEMY/NEUTRAL/ALLY
+    Character.gd           — Unit subclass for named roster members; adds character_data + Status (HEALTHY/WOUNDED/DEAD)
     UnitStats.gd           — Resource subclass; HP, ATK, MOV, etc.
     CharacterData.gd       — persistent character identity (name, portrait, base stats)
     HealthBar.gd           — UI bar displayed above a unit
@@ -48,7 +49,8 @@ scenes/
     AttackHighlight.tscn   — red attack-range overlay tile
     WallTile.tscn          — impassable wall tile visual
   units/
-    Unit.tscn              — player unit scene
+    Unit.tscn              — base unit scene (used for code-spawned units/enemies)
+    Character.tscn         — named roster member scene; instanced for each deployed character
     Enemy.tscn             — enemy unit scene
   missions/
     first_mission_terrain.tscn — Node2D root with TerrainLayer (ground tiles) and ObjectsLayer (objects)

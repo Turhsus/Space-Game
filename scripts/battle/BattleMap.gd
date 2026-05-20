@@ -1,6 +1,9 @@
 extends Node2D
 class_name BattleMap
 
+const CharacterScript = preload("res://scripts/units/Character.gd")
+const CharacterStatusScript = preload("res://scripts/characters/CharacterStatus.gd")
+
 @onready var grid: GridSystem = $GridSystem
 @onready var units_root: Node2D = $Units
 @onready var highlights_root: Node2D = $Highlights
@@ -13,6 +16,7 @@ class_name BattleMap
 @export var highlight_scene: PackedScene
 @export var attack_highlight_scene: PackedScene
 @export var unit_scene: PackedScene
+@export var character_scene: PackedScene
 @export var mission: MissionData
 
 enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING }
@@ -66,23 +70,37 @@ func _register_unit(unit: Unit) -> void:
 
 
 func _deploy_roster() -> void:
-	if mission == null or unit_scene == null:
+	if mission == null or character_scene == null:
 		return
 	var deployable: Array[CharacterData] = CampaignManager.get_deployable()
 	var slots: Array[Vector2i] = mission.player_start_cells
 	for i in deployable.size():
 		if i >= slots.size():
 			break
-		var character: CharacterData = deployable[i]
-		var unit: Unit = unit_scene.instantiate() as Unit
-		unit.stats = character.class_stats
-		unit.faction = Unit.Faction.PLAYER
-		unit.start_cell = slots[i]
-		unit.character = character
-		units_root.add_child(unit)
-		_register_unit(unit)
-		grid.place_unit(unit, unit.start_cell)
-		_deployed_characters.append(character)
+		var data: CharacterData = deployable[i]
+		var character = character_scene.instantiate()
+		character.stats = data.class_stats
+		character.faction = Unit.Faction.PLAYER
+		character.start_cell = slots[i]
+		character.character_data = data
+		character.status = _campaign_status_for(data)
+		units_root.add_child(character)
+		_register_unit(character)
+		grid.place_unit(character, character.start_cell)
+		_deployed_characters.append(data)
+
+
+func _campaign_status_for(data: CharacterData) -> int:
+	var persistent = CampaignManager.get_status(data)
+	if persistent == null:
+		return CharacterScript.Status.HEALTHY
+	match persistent.wound_state:
+		CharacterStatusScript.WoundState.WOUNDED:
+			return CharacterScript.Status.WOUNDED
+		CharacterStatusScript.WoundState.DEAD:
+			return CharacterScript.Status.DEAD
+		_:
+			return CharacterScript.Status.HEALTHY
 
 
 func _load_terrain() -> void:
@@ -210,7 +228,7 @@ func _resolve_wounds() -> void:
 
 func _has_living_unit_for(character: CharacterData) -> bool:
 	for unit in units_of_faction(Unit.Faction.PLAYER):
-		if unit.character == character and not unit.is_queued_for_deletion():
+		if unit is CharacterScript and unit.character_data == character and not unit.is_queued_for_deletion():
 			return true
 	return false
 
