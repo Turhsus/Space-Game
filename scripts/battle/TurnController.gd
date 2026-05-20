@@ -1,66 +1,201 @@
 extends Node
 class_name TurnController
 
-# Owns the player → enemy → player turn cycle for a battle.
-# BattleMap instantiates this as a child and calls end_unit_turn() when a
-# unit completes its action. Enemy AI is dispatched per-unit from
-# UnitStats.ai_behavior.
+# Initiative-based turn order.
+# At mission start, each unit rolls initiative = speed + randi_range(1, 4).
+# That order persists for the entire mission (a unit's roll is fixed once made).
+# Units act in initiative order (high to low). Ties broken by raw speed, then
+# by faction (PLAYER before others). Players still tied can be played in any
+# order chosen by the player.
+#
+# A "round" is one pass through every unit. When the queue empties the round
+# ends; mission behavior hooks fire (e.g. spawn-per-round) then the next round
+# begins with the same initiative order. Mid-battle spawns roll once and slot
+# into both the persistent order and the current round's remaining queue.
 
 var battle: BattleMap
-var current_turn: Unit.Faction = Unit.Faction.PLAYER
-var _enemy_wave: int = 0
+
+# Unit -> int (rolled once, kept for the mission unless the unit dies).
+var _initiative: Dictionary = {}
+# Persistent initiative-sorted list of living units.
+var _order: Array[Unit] = []
+# Units remaining to act this round (a copy of _order at round start, minus
+# units that have acted or died).
+var _queue: Array[Unit] = []
+var _round: int = 0
+# Guards _advance against re-entrance from synchronous end_unit_turn calls.
+var _advancing: bool = false
+
+
+func start_battle() -> void:
+	_initiative.clear()
+	_order.clear()
+	for unit in battle.all_units():
+		_roll_and_insert(unit)
+	_begin_round()
+
+
+# ── Public API used by BattleMap ──────────────────────────────────────────────
+
+func can_act(unit: Unit) -> bool:
+	return active_units().has(unit)
+
+
+# Units the player (or AI) may act with right now. For an enemy at the front,
+# just that enemy. For a player at the front, the whole tied player group
+# (same initiative AND same speed) — the player picks order within the group.
+func active_units() -> Array[Unit]:
+	var result: Array[Unit] = []
+	if _queue.is_empty():
+		return result
+	var first: Unit = _queue[0]
+	if first.faction != Unit.Faction.PLAYER:
+		result.append(first)
+		return result
+	var init0: int = int(_initiative.get(first, 0))
+	var speed0: int = _speed_of(first)
+	for unit in _queue:
+		if unit.faction != Unit.Faction.PLAYER:
+			break
+		if int(_initiative.get(unit, 0)) != init0:
+			break
+		if _speed_of(unit) != speed0:
+			break
+		result.append(unit)
+	return result
 
 
 func end_unit_turn(unit: Unit) -> void:
+	# Called by BattleMap when a player unit completes its action.
+	# Enemy turns are driven internally by _advance.
+	if battle.game_over:
+		return
+	if not _queue.has(unit):
+		return
 	unit.set_acted(true)
-	if battle.game_over:
+	_queue.erase(unit)
+	_advance()
+
+
+func on_unit_spawned(unit: Unit) -> void:
+	# Mid-battle spawn: roll once, insert into both persistent order and the
+	# current round's remaining queue. Never preempt the unit currently up.
+	_roll_and_insert(unit)
+	var pos: int = _sorted_position(_queue, unit)
+	if pos == 0 and not _queue.is_empty():
+		pos = 1
+	_queue.insert(pos, unit)
+	print("[Turn] Mid-battle spawn: %s init=%d (round %d)" % [
+		unit.name, int(_initiative.get(unit, 0)), _round
+	])
+	_print_turn_order()
+
+
+func on_unit_died(unit: Unit) -> void:
+	_queue.erase(unit)
+	_order.erase(unit)
+	_initiative.erase(unit)
+
+
+# ── Internals ─────────────────────────────────────────────────────────────────
+
+func _roll_and_insert(unit: Unit) -> void:
+	var speed: int = _speed_of(unit)
+	var init: int = speed + randi_range(1, 4)
+	_initiative[unit] = init
+	var pos: int = _sorted_position(_order, unit)
+	_order.insert(pos, unit)
+
+
+func _sorted_position(arr: Array[Unit], unit: Unit) -> int:
+	var i: int = 0
+	while i < arr.size():
+		if _goes_before(unit, arr[i]):
+			return i
+		i += 1
+	return arr.size()
+
+
+# True if a should act before b.
+func _goes_before(a: Unit, b: Unit) -> bool:
+	var ai: int = int(_initiative.get(a, 0))
+	var bi: int = int(_initiative.get(b, 0))
+	if ai != bi:
+		return ai > bi
+	var aspeed: int = _speed_of(a)
+	var bspeed: int = _speed_of(b)
+	if aspeed != bspeed:
+		return aspeed > bspeed
+	# Same initiative and speed: PLAYER goes first.
+	var ap: int = 0 if a.faction == Unit.Faction.PLAYER else 1
+	var bp: int = 0 if b.faction == Unit.Faction.PLAYER else 1
+	return ap < bp
+
+
+func _speed_of(unit: Unit) -> int:
+	return unit.stats.speed if unit and unit.stats else 0
+
+
+func _begin_round() -> void:
+	_round += 1
+	_queue = _order.duplicate()
+	for unit in _queue:
+		unit.set_acted(false)
+	battle.refresh_fog()
+	_print_turn_order()
+	_advance()
+
+
+func _advance() -> void:
+	if _advancing:
 		return
-	if current_turn == Unit.Faction.PLAYER and _all_units_acted(Unit.Faction.PLAYER):
-		_end_player_turn()
-
-
-func _end_player_turn() -> void:
-	current_turn = Unit.Faction.ENEMY
-	_run_enemy_turn()
-
-
-func _run_enemy_turn() -> void:
-	for enemy in battle.units_of_faction(Unit.Faction.ENEMY):
-		# Enemies queue_free'd by a player kill last turn may still appear here
-		# until the deferred deletion runs at the next frame boundary.
-		if not is_instance_valid(enemy):
-			continue
-		if battle.game_over:
+	_advancing = true
+	while not battle.game_over and not _queue.is_empty():
+		var next: Unit = _queue[0]
+		if next.faction == Unit.Faction.PLAYER:
+			_advancing = false
 			return
-		_take_enemy_turn(enemy)
 		await get_tree().create_timer(0.3).timeout
-	if battle.game_over:
-		return
-	_enemy_wave += 1
-	if battle.mission and battle.mission.behavior:
-		battle.mission.behavior.on_enemy_turn_end(battle, _enemy_wave)
-	_start_player_turn()
+		if battle.game_over:
+			_advancing = false
+			return
+		if _queue.is_empty():
+			break
+		next = _queue[0]
+		if next.faction == Unit.Faction.PLAYER:
+			_advancing = false
+			return
+		if not is_instance_valid(next):
+			_queue.pop_front()
+			continue
+		_take_enemy_turn(next)
+		if is_instance_valid(next) and _queue.has(next):
+			next.set_acted(true)
+			_queue.erase(next)
+	_advancing = false
+	if not battle.game_over and _queue.is_empty():
+		_end_round()
 
 
 func _take_enemy_turn(enemy: Unit) -> void:
 	var ai: AIBehavior = enemy.stats.ai_behavior if enemy.stats else null
 	if ai:
 		ai.take_turn(enemy, battle)
-	else:
-		enemy.set_acted(true)
 
 
-func _start_player_turn() -> void:
-	current_turn = Unit.Faction.PLAYER
-	for unit in battle.units_of_faction(Unit.Faction.PLAYER):
-		unit.set_acted(false)
-	for unit in battle.units_of_faction(Unit.Faction.ENEMY):
-		unit.set_acted(false)
-	battle.refresh_fog()
+func _end_round() -> void:
+	if battle.mission and battle.mission.behavior:
+		battle.mission.behavior.on_round_end(battle, _round)
+	if battle.game_over:
+		return
+	_begin_round()
 
 
-func _all_units_acted(faction: Unit.Faction) -> bool:
-	for unit in battle.units_of_faction(faction):
-		if not unit.has_acted:
-			return false
-	return true
+func _print_turn_order() -> void:
+	print("=== Round %d turn order (remaining) ===" % _round)
+	for i in _queue.size():
+		var u: Unit = _queue[i]
+		var faction_str: String = Unit.Faction.keys()[u.faction]
+		print("  %d. %s [%s] init=%d speed=%d" % [
+			i + 1, u.name, faction_str, int(_initiative.get(u, 0)), _speed_of(u)
+		])

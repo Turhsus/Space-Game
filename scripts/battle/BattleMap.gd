@@ -64,6 +64,8 @@ func _ready() -> void:
 	fog_layer.setup(grid)
 	refresh_fog()
 
+	turn_controller.start_battle()
+
 
 func _register_unit(unit: Unit) -> void:
 	unit.died.connect(_on_unit_died)
@@ -165,6 +167,8 @@ func _deploy_enemies() -> void:
 
 
 func _on_unit_died(unit: Unit) -> void:
+	if turn_controller:
+		turn_controller.on_unit_died(unit)
 	grid.remove_unit(unit)
 	if unit.stats and unit.stats.death_sound:
 		death_sound.stream = unit.stats.death_sound
@@ -241,6 +245,14 @@ func units_of_faction(faction: Unit.Faction) -> Array[Unit]:
 	return result
 
 
+func all_units() -> Array[Unit]:
+	var result: Array[Unit] = []
+	for child in units_root.get_children():
+		if child is Unit:
+			result.append(child as Unit)
+	return result
+
+
 # ── Input ─────────────────────────────────────────────────────────────────────
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -305,7 +317,7 @@ func _handle_selected_click(cell: Vector2i) -> void:
 
 
 func _can_select(unit: Unit) -> bool:
-	return unit.faction == turn_controller.current_turn and not unit.has_acted
+	return unit.faction == Unit.Faction.PLAYER and turn_controller.can_act(unit)
 
 
 func _handle_attack_target_click(cell: Vector2i) -> void:
@@ -417,6 +429,8 @@ func spawn_enemy(stats: UnitStats) -> void:
 	units_root.add_child(enemy)
 	_register_unit(enemy)
 	grid.place_unit(enemy, cell)
+	if turn_controller:
+		turn_controller.on_unit_spawned(enemy)
 	refresh_fog()
 
 

@@ -11,7 +11,7 @@
 [sub_resource type="Resource" id="Resource_spawn"]
 script = ExtResource("5_spawn")
 spawn_stats = ExtResource("2_oe7ij")
-spawn_waves = 5
+spawn_rounds = 5
 
 [sub_resource type="Resource" id="Resource_ot4k5"]
 script = ExtResource("1_ot4k5")

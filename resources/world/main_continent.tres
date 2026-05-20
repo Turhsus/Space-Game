@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="WorldGraph" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="WorldGraph" format=3 uid="uid://bbp3pmuonb4op"]
 
-[ext_resource type="Script" path="res://scripts/campaign/WorldGraph.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/campaign/WorldNode.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/campaign/WorldEdge.gd" id="3"]
+[ext_resource type="Script" uid="uid://cidwykbfmqbea" path="res://scripts/campaign/WorldGraph.gd" id="1"]
+[ext_resource type="Script" uid="uid://c7ksil4h21m0x" path="res://scripts/campaign/WorldNode.gd" id="2"]
+[ext_resource type="Script" uid="uid://istj6sj0ps3s" path="res://scripts/campaign/WorldEdge.gd" id="3"]
 [ext_resource type="Resource" path="res://resources/world/nodes/hq.tres" id="4"]
 [ext_resource type="Resource" path="res://resources/world/nodes/frontier.tres" id="5"]
 [ext_resource type="Resource" path="res://resources/world/nodes/outpost.tres" id="6"]
