@@ -8,8 +8,9 @@ class_name WorldNode
 @export var id: StringName = &""
 @export var display_name: String = ""
 
-# Mission played when this node is selected. Null nodes are non-interactive
-# stubs for now; step 4 of the roadmap replaces this with a MissionPool.
-@export var mission: MissionData = null
+# Set of missions available at this node. WorldMap shows the pool's entries
+# in NodeMissionPopup; the player picks one to launch. Nodes with a null or
+# empty pool are non-interactive stubs.
+@export var missions: MissionPool = null
 
 @export var is_hq: bool = false

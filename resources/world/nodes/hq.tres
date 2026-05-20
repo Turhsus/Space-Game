@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="WorldNode" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/campaign/WorldNode.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/missions/first_mission.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/missions/pools/hq_pool.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"hq"
 display_name = "Refuge"
-mission = ExtResource("2")
+missions = ExtResource("2")
 is_hq = true

@@ -10,10 +10,11 @@ scripts/
     GridSystem.gd          — tile queries, BFS reachability, A* pathfinding; child of BattleMap
     CampaignManager.gd     — persistent squad roster held in memory across battles
   campaign/
-    WorldNode.gd           — Resource: id, display_name, mission, is_hq
+    WorldNode.gd           — Resource: id, display_name, missions (MissionPool), is_hq
     WorldEdge.gd           — Resource: from_id, to_id, travel_days
     WorldGraph.gd          — Resource: array of WorldNode + array of WorldEdge; get_node/get_edge helpers
-    WorldMap.gd            — post-MainMenu screen; routes node clicks to missions
+    MissionPool.gd         — Resource: ordered list of MissionData attached to a WorldNode
+    WorldMap.gd            — post-MainMenu screen; opens NodeMissionPopup on node click and launches the picked mission
   battle/
     BattleMap.gd           — root battle scene; deploys units, drives game loop
     TurnController.gd      — initiative-based per-unit turn order (speed + 1d4); rounds end when every unit has acted
@@ -41,6 +42,7 @@ scripts/
     DefeatScreen.gd        — end-of-battle defeat overlay
     world_map/
       WorldNodeMarker.gd   — clickable Button marker; emits node_pressed(node_id)
+      NodeMissionPopup.gd  — PanelContainer popup listing a node's MissionPool entries
 
 scenes/
   battle/
@@ -63,13 +65,17 @@ scenes/
     DefeatScreen.tscn      — defeat overlay
     world_map/
       WorldNodeMarker.tscn — clickable button instanced into WorldMap.tscn
+      NodeMissionPopup.tscn — popup overlay showing the picked node's mission list
 
 resources/
   world/
     main_continent.tres    — WorldGraph: 3 nodes (hq, frontier, outpost) + 2 edges
     nodes/                 — one .tres per WorldNode (hq, frontier, outpost)
   missions/
-    first_mission.tres     — MissionData for mission 1
+    first_mission.tres            — MissionData for mission 1
+    first_mission_skirmish.tres   — MissionData variant used to exercise pool resolution at HQ
+    pools/
+      hq_pool.tres                — MissionPool of the two HQ missions
   units/
     soldier.tres           — UnitStats for the player soldier archetype
     enemy_basic.tres       — UnitStats for the basic enemy archetype
