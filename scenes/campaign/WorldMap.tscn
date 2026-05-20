@@ -1,8 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/campaign/WorldMap.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/ui/world_map/WorldNodeMarker.tscn" id="2"]
-[ext_resource type="Resource" path="res://resources/world/main_continent.tres" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/world_map/NodeMissionPopup.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/campaign/SquadAssignment.tscn" id="5"]
 
@@ -14,7 +12,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
-graph = ExtResource("3")
 
 [node name="ColorRect" type="ColorRect" parent="."]
 layout_mode = 1
@@ -44,33 +41,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="HQMarker" parent="Markers" instance=ExtResource("2")]
-layout_mode = 1
-offset_left = 200.0
-offset_top = 260.0
-offset_right = 360.0
-offset_bottom = 320.0
-text = "Refuge"
-node_id = &"hq"
-
-[node name="FrontierMarker" parent="Markers" instance=ExtResource("2")]
-layout_mode = 1
-offset_left = 560.0
-offset_top = 420.0
-offset_right = 720.0
-offset_bottom = 480.0
-text = "Frontier"
-node_id = &"frontier"
-
-[node name="OutpostMarker" parent="Markers" instance=ExtResource("2")]
-layout_mode = 1
-offset_left = 920.0
-offset_top = 260.0
-offset_right = 1080.0
-offset_bottom = 320.0
-text = "Outpost"
-node_id = &"outpost"
 
 [node name="BackButton" type="Button" parent="."]
 layout_mode = 1

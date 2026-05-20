@@ -1,9 +1,9 @@
 extends Resource
 class_name WorldGraph
 
-# The world map's data: a small graph of WorldNodes connected by WorldEdges.
-# One WorldGraph .tres lives at resources/world/main_continent.tres and is
-# referenced by WorldMap.tscn.
+# The world map's data: a graph of WorldNodes connected by WorldEdges.
+# Author a WorldGraph .tres under resources/world/ and assign it to
+# WorldMap.tscn's `graph` export.
 
 @export var nodes: Array[WorldNode] = []
 @export var edges: Array[WorldEdge] = []

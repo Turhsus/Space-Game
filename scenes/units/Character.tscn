@@ -1,8 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="Script" path="res://scripts/units/Character.gd" id="1_char"]
-
-[node name="Character" type="Node2D"]
-script = ExtResource("1_char")
-
-[node name="Sprite2D" type="Sprite2D" parent="."]

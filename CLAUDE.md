@@ -53,14 +53,10 @@ scenes/
     CellHighlight.tscn     — blue movement-range overlay tile
     AttackHighlight.tscn   — red attack-range overlay tile
     WallTile.tscn          — impassable wall tile visual
-  units/
-    Unit.tscn              — base unit scene (used for code-spawned units/enemies)
-    Character.tscn         — named roster member scene; instanced for each deployed character
-    Enemy.tscn             — enemy unit scene
-  missions/
-    first_mission_terrain.tscn — Node2D root with TerrainLayer (ground tiles) and ObjectsLayer (objects)
+  units/                   — (empty; author unit prefab scenes here, e.g. Unit.tscn, Character.tscn, Enemy.tscn)
+  missions/                — (empty; author terrain scenes here, each with TerrainLayer + ObjectsLayer)
   campaign/
-    WorldMap.tscn          — post-MainMenu world map screen
+    WorldMap.tscn          — post-MainMenu world map screen; assign a WorldGraph + WorldNodeMarker children to populate
     SquadAssignment.tscn   — popup instanced into WorldMap; picks squad + shows travel days
   ui/
     ActionMenu.tscn        — in-battle action popup
@@ -72,26 +68,20 @@ scenes/
       NodeMissionPopup.tscn — popup overlay showing the picked node's mission list
 
 resources/
-  world/
-    main_continent.tres    — WorldGraph: 3 nodes (hq, frontier, outpost) + 2 edges
-    nodes/                 — one .tres per WorldNode (hq, frontier, outpost)
-  missions/
-    first_mission.tres            — MissionData for mission 1
-    first_mission_skirmish.tres   — MissionData variant used to exercise pool resolution at HQ
-    frontier_patrol.tres          — MissionData hosted at Frontier; exercises the travel-days path
-    pools/
-      hq_pool.tres                — MissionPool of the two HQ missions
-      frontier_pool.tres          — MissionPool with the single Frontier mission
-  units/
-    soldier.tres           — UnitStats for the player soldier archetype
-    enemy_basic.tres       — UnitStats for the basic enemy archetype
-  characters/
-    sigarus.tres           — CharacterData for Sigarus (player character)
+  world/                   — (empty; author WorldGraph + WorldNode .tres here)
+  missions/                — (empty; author MissionData, MissionPool, and vignette .tres here)
+  units/                   — (empty; author UnitStats archetypes here)
+  characters/              — (empty; author CharacterData here)
   tiles/
     plains.tres            — TileType: passable, no bonus
     wall.tres              — TileType: impassable
     water.tres             — TileType: impassable (or high cost)
     terrain_tile_set.tres  — Godot TileSet bundling all tile visuals
+  objects/
+    blood_splatter.tres    — ObjectType: passable decoration
+    dead_body.tres         — ObjectType: passable decoration
+    furniture.tres         — ObjectType: impassable obstacle
+    objects.tres           — Godot TileSet bundling all object visuals
 ```
 
 ## Conventions

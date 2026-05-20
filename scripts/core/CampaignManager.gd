@@ -36,9 +36,7 @@ var next_scene_after_vignette: String = ""
 
 
 func _ready() -> void:
-	var sigarus: CharacterData = preload("res://resources/characters/sigarus.tres")
-	roster.append(sigarus)
-	statuses[sigarus] = CharacterStatus.new()
+	pass
 
 
 func get_deployable() -> Array[CharacterData]:
@@ -95,7 +93,7 @@ func lock_node(node_id: StringName) -> void:
 
 
 # Wipes campaign progress. Called by GameOverScreen so a fresh Start from the
-# main menu re-seeds the squad at HQ with a clean roster.
+# main menu starts with a clean slate.
 func reset_campaign() -> void:
 	roster.clear()
 	statuses.clear()
@@ -105,9 +103,6 @@ func reset_campaign() -> void:
 	next_mission = null
 	pending_vignette = null
 	next_scene_after_vignette = ""
-	var sigarus: CharacterData = preload("res://resources/characters/sigarus.tres")
-	roster.append(sigarus)
-	statuses[sigarus] = CharacterStatus.new()
 
 
 func advance_day() -> void:
