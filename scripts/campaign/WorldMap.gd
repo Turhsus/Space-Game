@@ -2,8 +2,9 @@ extends Control
 class_name WorldMap
 
 # Post-MainMenu screen. Renders the world graph as a set of clickable markers;
-# picking a node opens NodeMissionPopup with that node's MissionPool. Picking
-# a mission launches it via CampaignManager.next_mission (routed through
+# picking a node opens NodeMissionPopup with that node's MissionPool, and
+# picking a mission opens SquadAssignmentScreen. On deploy, CampaignManager
+# consumes travel days, moves the squad, and we route to the battle (via
 # VignetteScreen if the mission has a pre_battle_vignette).
 
 const BATTLE_SCENE := "res://scenes/battle/BattleMap.tscn"
@@ -14,14 +15,23 @@ const VIGNETTE_SCENE := "res://scenes/ui/VignetteScreen.tscn"
 
 @onready var markers_root: Control = $Markers
 @onready var mission_popup: NodeMissionPopup = $NodeMissionPopup
+@onready var squad_assignment: SquadAssignmentScreen = $SquadAssignment
+@onready var status_label: Label = $StatusLabel
+
+var _pending_destination_node_id: StringName = &""
 
 
 func _ready() -> void:
+	if graph != null:
+		CampaignManager.ensure_state_initialized(graph)
 	for marker in markers_root.get_children():
 		if marker is WorldNodeMarker:
 			_configure_marker(marker)
 	mission_popup.mission_picked.connect(_on_mission_picked)
 	mission_popup.cancelled.connect(_on_popup_cancelled)
+	squad_assignment.launched.connect(_on_squad_launched)
+	squad_assignment.cancelled.connect(_on_squad_cancelled)
+	_refresh_status_label()
 
 
 func _configure_marker(marker: WorldNodeMarker) -> void:
@@ -44,12 +54,21 @@ func _on_node_pressed(node_id: StringName) -> void:
 	if world_node == null or world_node.missions == null \
 			or world_node.missions.missions.is_empty():
 		return
+	_pending_destination_node_id = node_id
 	mission_popup.show_for_node(world_node)
 
 
 func _on_mission_picked(mission: MissionData) -> void:
 	mission_popup.hide()
-	CampaignManager.next_mission = mission
+	var travel_days: int = _travel_days_to(_pending_destination_node_id)
+	squad_assignment.show_for(mission, _pending_destination_node_id, travel_days)
+
+
+func _on_popup_cancelled() -> void:
+	mission_popup.hide()
+
+
+func _on_squad_launched(mission: MissionData) -> void:
 	if mission.pre_battle_vignette != null:
 		CampaignManager.pending_vignette = mission.pre_battle_vignette
 		CampaignManager.next_scene_after_vignette = BATTLE_SCENE
@@ -58,8 +77,36 @@ func _on_mission_picked(mission: MissionData) -> void:
 		get_tree().change_scene_to_file(BATTLE_SCENE)
 
 
-func _on_popup_cancelled() -> void:
-	mission_popup.hide()
+func _on_squad_cancelled() -> void:
+	# Player backed out of the deploy screen — no state was mutated. Just
+	# refresh the day label in case wounded counters changed elsewhere.
+	_refresh_status_label()
+
+
+func _travel_days_to(destination_id: StringName) -> int:
+	if graph == null or CampaignManager.state == null:
+		return 0
+	var origin_id: StringName = CampaignManager.state.squad_location
+	if origin_id == destination_id:
+		return 0
+	var edge: WorldEdge = graph.get_edge(origin_id, destination_id)
+	if edge == null:
+		return 0
+	return edge.travel_days
+
+
+func _refresh_status_label() -> void:
+	if status_label == null:
+		return
+	var day: int = 1
+	var location_name: String = "—"
+	if CampaignManager.state != null:
+		day = CampaignManager.state.day
+		if graph != null:
+			var here: WorldNode = graph.get_node(CampaignManager.state.squad_location)
+			if here != null:
+				location_name = here.display_name
+	status_label.text = "Day %d  •  Squad at %s" % [day, location_name]
 
 
 func _on_back_pressed() -> void:

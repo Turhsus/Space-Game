@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="WorldNode" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WorldNode" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/campaign/WorldNode.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/missions/pools/frontier_pool.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"frontier"
 display_name = "Frontier"
+missions = ExtResource("2")
 is_hq = false

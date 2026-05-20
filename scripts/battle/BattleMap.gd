@@ -74,7 +74,7 @@ func _register_unit(unit: Unit) -> void:
 func _deploy_roster() -> void:
 	if mission == null or character_scene == null:
 		return
-	var deployable: Array[CharacterData] = CampaignManager.get_deployable()
+	var deployable: Array[CharacterData] = _assigned_characters()
 	var slots: Array[Vector2i] = mission.player_start_cells
 	for i in deployable.size():
 		if i >= slots.size():
@@ -90,6 +90,15 @@ func _deploy_roster() -> void:
 		_register_unit(character)
 		grid.place_unit(character, character.start_cell)
 		_deployed_characters.append(data)
+
+
+func _assigned_characters() -> Array[CharacterData]:
+	# Prefer the squad picked in SquadAssignmentScreen. Fall back to the full
+	# roster so this scene still runs when launched directly from the editor.
+	var assignment: SquadAssignment = CampaignManager.next_assignment
+	if assignment != null and not assignment.characters.is_empty():
+		return assignment.characters.duplicate()
+	return CampaignManager.get_deployable()
 
 
 func _campaign_status_for(data: CharacterData) -> int:

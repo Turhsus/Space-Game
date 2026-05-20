@@ -14,7 +14,10 @@ scripts/
     WorldEdge.gd           — Resource: from_id, to_id, travel_days
     WorldGraph.gd          — Resource: array of WorldNode + array of WorldEdge; get_node/get_edge helpers
     MissionPool.gd         — Resource: ordered list of MissionData attached to a WorldNode
-    WorldMap.gd            — post-MainMenu screen; opens NodeMissionPopup on node click and launches the picked mission
+    CampaignState.gd       — Resource: long-lived runtime (day counter, squad_location); held by CampaignManager
+    SquadAssignment.gd     — Resource: characters + destination_node_id for the next deployment
+    WorldMap.gd            — post-MainMenu screen; opens NodeMissionPopup → SquadAssignmentScreen, then launches the mission
+    SquadAssignmentScreen.gd — popup that picks roster characters, shows travel days, confirms deploy
   battle/
     BattleMap.gd           — root battle scene; deploys units, drives game loop
     TurnController.gd      — initiative-based per-unit turn order (speed + 1d4); rounds end when every unit has acted
@@ -58,6 +61,7 @@ scenes/
     first_mission_terrain.tscn — Node2D root with TerrainLayer (ground tiles) and ObjectsLayer (objects)
   campaign/
     WorldMap.tscn          — post-MainMenu world map screen
+    SquadAssignment.tscn   — popup instanced into WorldMap; picks squad + shows travel days
   ui/
     ActionMenu.tscn        — in-battle action popup
     MainMenu.tscn          — title screen
@@ -74,8 +78,10 @@ resources/
   missions/
     first_mission.tres            — MissionData for mission 1
     first_mission_skirmish.tres   — MissionData variant used to exercise pool resolution at HQ
+    frontier_patrol.tres          — MissionData hosted at Frontier; exercises the travel-days path
     pools/
       hq_pool.tres                — MissionPool of the two HQ missions
+      frontier_pool.tres          — MissionPool with the single Frontier mission
   units/
     soldier.tres           — UnitStats for the player soldier archetype
     enemy_basic.tres       — UnitStats for the basic enemy archetype
