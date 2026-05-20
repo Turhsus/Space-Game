@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://12vtjheqdar3"]
+
+[ext_resource type="Script" uid="uid://byq2wqi8egyxg" path="res://scripts/units/Unit.gd" id="1_gocqw"]
+[ext_resource type="Resource" path="res://resources/units/soldier.tres" id="2_nlg77"]
+
+[node name="Unit" type="Node2D" unique_id=1498628432]
+script = ExtResource("1_gocqw")
+stats = ExtResource("2_nlg77")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=894783744]

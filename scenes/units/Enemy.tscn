@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://dconywytwk5pr"]
+
+[ext_resource type="Script" uid="uid://byq2wqi8egyxg" path="res://scripts/units/Unit.gd" id="1_20l3p"]
+[ext_resource type="Resource" path="res://resources/units/enemy_basic.tres" id="2_00u72"]
+[ext_resource type="Resource" path="res://resources/units/soldier.tres" id="2_tdpf6"]
+[ext_resource type="Texture2D" uid="uid://c7m7wk7ffs61c" path="res://assets/units/EnemyBasic.png" id="3_20l3p"]
+
+[node name="Enemy" type="Node2D" unique_id=1498628432]
+script = ExtResource("1_20l3p")
+stats = ExtResource("2_00u72")
+faction = 1
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=894783744]
+texture = ExtResource("3_20l3p")
+script = ExtResource("1_20l3p")
+stats = ExtResource("2_tdpf6")
