@@ -49,6 +49,9 @@ func _configure_marker(marker: WorldNodeMarker) -> void:
 	if CampaignManager.state != null and CampaignManager.state.is_node_locked(world_node.id):
 		marker.disabled = true
 		marker.text = "%s (LOCKED)" % world_node.display_name
+		return
+	if not _is_reachable(world_node.id):
+		marker.disabled = true
 
 
 func _on_node_pressed(node_id: StringName) -> void:
@@ -60,8 +63,22 @@ func _on_node_pressed(node_id: StringName) -> void:
 		return
 	if CampaignManager.state != null and CampaignManager.state.is_node_locked(node_id):
 		return
+	if not _is_reachable(node_id):
+		return
 	_pending_destination_node_id = node_id
 	mission_popup.show_for_node(world_node)
+
+
+# A destination is reachable if it's the squad's current node (mission at home)
+# or directly connected to it by an edge. Multi-hop travel is not modeled — the
+# player must move one edge at a time so intermediate nodes can't be skipped.
+func _is_reachable(destination_id: StringName) -> bool:
+	if CampaignManager.state == null:
+		return true
+	var origin_id: StringName = CampaignManager.state.squad_location
+	if origin_id == &"" or origin_id == destination_id:
+		return true
+	return graph != null and graph.get_edge(origin_id, destination_id) != null
 
 
 func _on_mission_picked(mission: MissionData) -> void:

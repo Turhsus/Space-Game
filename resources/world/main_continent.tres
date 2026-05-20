@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WorldGraph" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/campaign/WorldGraph.gd" id="1_graph"]
+[ext_resource type="Resource" path="res://resources/world/nodes/hq.tres" id="2_hq"]
+[ext_resource type="Resource" path="res://resources/world/nodes/waypoint.tres" id="3_waypoint"]
+[ext_resource type="Resource" path="res://resources/world/nodes/capital.tres" id="4_capital"]
+[ext_resource type="Resource" path="res://resources/world/edges/hq_waypoint.tres" id="5_edge_hw"]
+[ext_resource type="Resource" path="res://resources/world/edges/waypoint_capital.tres" id="6_edge_wc"]
+
+[resource]
+script = ExtResource("1_graph")
+nodes = Array[Resource]([ExtResource("2_hq"), ExtResource("3_waypoint"), ExtResource("4_capital")])
+edges = Array[Resource]([ExtResource("5_edge_hw"), ExtResource("6_edge_wc")])
