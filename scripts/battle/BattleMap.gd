@@ -4,6 +4,7 @@ class_name BattleMap
 const CharacterScript = preload("res://scripts/units/Character.gd")
 const CharacterStatusScript = preload("res://scripts/characters/CharacterStatus.gd")
 const DangerLevelScript = preload("res://scripts/missions/DangerLevel.gd")
+const DeploymentSidebarScript = preload("res://scripts/ui/DeploymentSidebar.gd")
 
 @onready var grid: GridSystem = $GridSystem
 @onready var units_root: Node2D = $Units
@@ -13,15 +14,17 @@ const DangerLevelScript = preload("res://scripts/missions/DangerLevel.gd")
 @onready var victory_screen: VictoryScreen = $UI/VictoryScreen
 @onready var defeat_screen: DefeatScreen = $UI/DefeatScreen
 @onready var game_over_screen: Control = $UI/GameOverScreen
+@onready var deployment_sidebar = $UI/DeploymentSidebar  # DeploymentSidebar; untyped to avoid class load order issues
 @onready var death_sound: AudioStreamPlayer = $DeathSound
 
 @export var highlight_scene: PackedScene
 @export var attack_highlight_scene: PackedScene
+@export var deployment_highlight_scene: PackedScene
 @export var unit_scene: PackedScene
 @export var character_scene: PackedScene
 @export var mission: MissionData
 
-enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING }
+enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING, DEPLOYMENT }
 
 var phase: Phase = Phase.IDLE
 var selected_unit: Unit = null
@@ -39,6 +42,18 @@ var _deployed_characters: Array[CharacterData] = []
 # Recruitable NPCs whose Talk action was taken this battle. Each survivor is
 # added to CampaignManager.roster on victory in _end_battle.
 var _recruited_characters: Array[CharacterData] = []
+
+# ── DEPLOYMENT phase state ────────────────────────────────────────────────────
+# deployment_zone: cells the player may place units into (mirrors
+#   mission.player_start_cells; treated as an unordered set, not slots).
+# deployment_placements: Unit -> Vector2i for every currently-placed roster
+#   unit. Reserve units are absent from this map.
+# deployment_selected: the unit waiting to be placed/moved on the next zone
+#   click; may be reserve or already-placed.
+var deployment_zone: Array[Vector2i] = []
+var deployment_placements: Dictionary = {}
+var deployment_selected: Unit = null
+var _deployment_highlights: Array[Node2D] = []
 
 
 func _ready() -> void:
@@ -69,9 +84,18 @@ func _ready() -> void:
 	fog_layer.name = "FogLayer"
 	add_child(fog_layer)
 	fog_layer.setup(grid)
-	refresh_fog()
 
-	turn_controller.start_battle()
+	deployment_sidebar.character_picked.connect(_on_deployment_character_picked)
+	deployment_sidebar.start_pressed.connect(_on_deployment_start_pressed)
+
+	if _has_deployment_choice():
+		_begin_deployment()
+		refresh_fog()
+	else:
+		_free_reserve_units()
+		_finalize_deployed_characters()
+		refresh_fog()
+		turn_controller.start_battle()
 
 
 func _register_unit(unit: Unit) -> void:
@@ -79,24 +103,33 @@ func _register_unit(unit: Unit) -> void:
 
 
 func _deploy_roster() -> void:
+	deployment_placements.clear()
 	if mission == null or character_scene == null:
 		return
 	var deployable: Array[CharacterData] = _assigned_characters()
 	var slots: Array[Vector2i] = mission.player_start_cells
+	# All assigned characters become Unit children. Those that fit in the first
+	# N slots are pre-placed as a default deployment layout; any extras start
+	# in reserve (invisible, not on the grid) and the player can drop them onto
+	# the zone during the DEPLOYMENT phase. _deployed_characters is finalized
+	# in _finalize_deployed_characters once the player presses Start.
 	for i in deployable.size():
-		if i >= slots.size():
-			break
 		var data: CharacterData = deployable[i]
 		var character = character_scene.instantiate()
 		character.stats = data.class_stats
 		character.faction = Unit.Faction.PLAYER
-		character.start_cell = slots[i]
 		character.character_data = data
 		character.status = _campaign_status_for(data)
+		if i < slots.size():
+			character.start_cell = slots[i]
 		units_root.add_child(character)
 		_register_unit(character)
-		grid.place_unit(character, character.start_cell)
-		_deployed_characters.append(data)
+		if i < slots.size():
+			grid.place_unit(character, slots[i])
+			character.current_cell = slots[i]
+			deployment_placements[character] = slots[i]
+		else:
+			character.visible = false
 
 
 func _assigned_characters() -> Array[CharacterData]:
@@ -331,6 +364,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_deselect()
 			Phase.ATTACK_TARGETING:
 				_cancel_attack_targeting()
+			Phase.DEPLOYMENT:
+				_clear_deployment_selection()
 			# AWAITING_ACTION and IDLE: ignore — only the menu can advance.
 		return
 	if event.button_index != MOUSE_BUTTON_LEFT:
@@ -354,6 +389,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				_handle_attack_target_click(cell)
 			else:
 				_cancel_attack_targeting()
+		Phase.DEPLOYMENT:
+			if grid.is_in_bounds(cell):
+				_handle_deployment_click(cell)
+			else:
+				_clear_deployment_selection()
 
 
 func _handle_idle_click(cell: Vector2i) -> void:
@@ -471,6 +511,15 @@ func _on_undo_chosen() -> void:
 
 func refresh_fog() -> void:
 	var player_units: Array[Unit] = units_of_faction(Unit.Faction.PLAYER)
+	# During deployment, reserve characters exist as children but have no grid
+	# position yet — they sit at world (0,0) and would seed fake vision around
+	# that corner. Filter them out so fog reflects only the placed squad.
+	if phase == Phase.DEPLOYMENT:
+		var placed_only: Array[Unit] = []
+		for unit in player_units:
+			if deployment_placements.has(unit):
+				placed_only.append(unit)
+		player_units = placed_only
 	var visible_cells: Array[Vector2i] = grid.get_visible_cells(player_units)
 	fog_layer.refresh(visible_cells)
 	var visible_set: Dictionary = {}
@@ -483,6 +532,170 @@ func refresh_fog() -> void:
 func _finish_unit_action(unit: Unit) -> void:
 	_deselect()
 	turn_controller.end_unit_turn(unit)
+	refresh_fog()
+
+
+# ── Deployment phase ──────────────────────────────────────────────────────────
+
+# True when there is at least one roster character AND at least one zone cell.
+# Otherwise we skip deployment entirely and go straight into battle (keeps the
+# scene playable when launched from the editor with sparse mission data).
+func _has_deployment_choice() -> bool:
+	if mission == null or mission.player_start_cells.is_empty():
+		return false
+	for child in units_root.get_children():
+		if child is CharacterScript and (child as Unit).faction == Unit.Faction.PLAYER:
+			return true
+	return false
+
+
+func _begin_deployment() -> void:
+	phase = Phase.DEPLOYMENT
+	deployment_zone = mission.player_start_cells.duplicate()
+	_show_deployment_highlights()
+	var assigned_units: Array[Unit] = _assigned_player_units()
+	deployment_sidebar.setup(assigned_units)
+	deployment_sidebar.refresh(deployment_placements)
+
+
+func _finish_deployment() -> void:
+	_clear_deployment_selection()
+	_clear_deployment_highlights()
+	deployment_sidebar.hide()
+	_free_reserve_units()
+	_finalize_deployed_characters()
+	phase = Phase.IDLE
+	refresh_fog()
+	turn_controller.start_battle()
+
+
+# Reserve characters never went onto the grid; remove them so they don't
+# linger as ghosts or get picked up by turn order / fog logic.
+func _free_reserve_units() -> void:
+	var to_free: Array[Unit] = []
+	for child in units_root.get_children():
+		if not (child is CharacterScript):
+			continue
+		var unit: Unit = child as Unit
+		if unit.faction != Unit.Faction.PLAYER:
+			continue
+		if not deployment_placements.has(unit):
+			to_free.append(unit)
+	for unit in to_free:
+		unit.queue_free()
+
+
+# Source of truth for end-of-battle wound resolution: whoever was actually on
+# the map when the player pressed Start.
+func _finalize_deployed_characters() -> void:
+	_deployed_characters.clear()
+	for unit in deployment_placements.keys():
+		if unit is CharacterScript and (unit as CharacterScript).character_data != null:
+			_deployed_characters.append((unit as CharacterScript).character_data)
+
+
+func _assigned_player_units() -> Array[Unit]:
+	var result: Array[Unit] = []
+	for child in units_root.get_children():
+		if child is CharacterScript and (child as Unit).faction == Unit.Faction.PLAYER:
+			result.append(child as Unit)
+	return result
+
+
+func _show_deployment_highlights() -> void:
+	_clear_deployment_highlights()
+	if deployment_highlight_scene == null:
+		return
+	for cell in deployment_zone:
+		var hl: Node2D = deployment_highlight_scene.instantiate()
+		highlights_root.add_child(hl)
+		hl.position = grid.cell_to_world(cell)
+		_deployment_highlights.append(hl)
+
+
+func _clear_deployment_highlights() -> void:
+	for hl in _deployment_highlights:
+		if is_instance_valid(hl):
+			hl.queue_free()
+	_deployment_highlights.clear()
+
+
+func _on_deployment_character_picked(unit: Unit) -> void:
+	if phase != Phase.DEPLOYMENT:
+		return
+	_set_deployment_selected(unit)
+
+
+func _on_deployment_start_pressed() -> void:
+	if phase != Phase.DEPLOYMENT:
+		return
+	if deployment_placements.is_empty():
+		return
+	_finish_deployment()
+
+
+func _set_deployment_selected(unit: Unit) -> void:
+	if deployment_selected != null and deployment_selected != unit:
+		deployment_selected.set_highlighted(false)
+	deployment_selected = unit
+	if unit != null and deployment_placements.has(unit):
+		unit.set_highlighted(true)
+	deployment_sidebar.set_selected(unit)
+
+
+func _clear_deployment_selection() -> void:
+	if deployment_selected != null:
+		deployment_selected.set_highlighted(false)
+	deployment_selected = null
+	deployment_sidebar.set_selected(null)
+
+
+# Placement rules:
+#   No selection + click placed unit  → select that unit.
+#   Selection + click own cell        → just deselect.
+#   Selection placed + click empty    → move selected from old cell to new.
+#   Selection placed + click other    → swap the two.
+#   Selection reserve + click empty   → place reserve unit there.
+#   Selection reserve + click other   → bumped occupant goes to reserve.
+# Clicking outside the deployment zone clears the selection.
+func _handle_deployment_click(cell: Vector2i) -> void:
+	if not (cell in deployment_zone):
+		_clear_deployment_selection()
+		return
+	var occupant: Unit = grid.get_unit_at(cell) as Unit
+	if deployment_selected == null:
+		if occupant != null and deployment_placements.has(occupant):
+			_set_deployment_selected(occupant)
+		return
+	var selected: Unit = deployment_selected
+	if occupant == selected:
+		_clear_deployment_selection()
+		return
+	# Defensive: ignore non-roster occupants standing in the zone.
+	if occupant != null and not deployment_placements.has(occupant):
+		return
+	if deployment_placements.has(selected):
+		var from_cell: Vector2i = deployment_placements[selected]
+		grid.remove_unit(selected)
+		if occupant != null:
+			grid.remove_unit(occupant)
+			grid.place_unit(occupant, from_cell)
+			occupant.current_cell = from_cell
+			deployment_placements[occupant] = from_cell
+		grid.place_unit(selected, cell)
+		selected.current_cell = cell
+		deployment_placements[selected] = cell
+	else:
+		if occupant != null:
+			grid.remove_unit(occupant)
+			occupant.visible = false
+			deployment_placements.erase(occupant)
+		grid.place_unit(selected, cell)
+		selected.current_cell = cell
+		selected.visible = true
+		deployment_placements[selected] = cell
+	_clear_deployment_selection()
+	deployment_sidebar.refresh(deployment_placements)
 	refresh_fog()
 
 

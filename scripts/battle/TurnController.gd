@@ -137,6 +137,12 @@ func _speed_of(unit: Unit) -> int:
 
 
 func _begin_round() -> void:
+	# Bail out if there are no units to drive. Otherwise _advance falls through
+	# the empty queue, calls _end_round, which calls _begin_round again — an
+	# infinite recursion that hits the GDScript stack limit.
+	if _order.is_empty():
+		push_warning("TurnController: no units in battle; nothing to advance.")
+		return
 	_round += 1
 	_queue = _order.duplicate()
 	for unit in _queue:

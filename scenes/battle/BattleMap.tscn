@@ -10,11 +10,18 @@
 [ext_resource type="PackedScene" uid="uid://bofivlm1kfyts" path="res://scenes/ui/DefeatScreen.tscn" id="11_ftn5d"]
 [ext_resource type="PackedScene" path="res://scenes/ui/GameOverScreen.tscn" id="11_gos"]
 [ext_resource type="Resource" path="res://resources/tiles/plains.tres" id="12_plains"]
+[ext_resource type="PackedScene" uid="uid://de8wug31t0bn7" path="res://scenes/units/Character.tscn" id="13_char"]
+[ext_resource type="PackedScene" uid="uid://dconywytwk5pr" path="res://scenes/units/Enemy.tscn" id="14_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/battle/DeploymentHighlight.tscn" id="15_dephl"]
+[ext_resource type="PackedScene" path="res://scenes/ui/DeploymentSidebar.tscn" id="16_depsb"]
 
 [node name="BattleMap" type="Node2D" unique_id=969101545]
 script = ExtResource("1_lj7vy")
 highlight_scene = ExtResource("2_f2vqd")
 attack_highlight_scene = ExtResource("3_jsvqs")
+deployment_highlight_scene = ExtResource("15_dephl")
+unit_scene = ExtResource("14_enemy")
+character_scene = ExtResource("13_char")
 
 [node name="GridSystem" type="Node" parent="." unique_id=2087772055]
 script = ExtResource("3_m177x")
@@ -39,5 +46,7 @@ script = ExtResource("6_kotrf")
 [node name="DefeatScreen" parent="UI" unique_id=106278944 instance=ExtResource("11_ftn5d")]
 
 [node name="GameOverScreen" parent="UI" instance=ExtResource("11_gos")]
+
+[node name="DeploymentSidebar" parent="UI" instance=ExtResource("16_depsb")]
 
 [node name="DeathSound" type="AudioStreamPlayer" parent="." unique_id=1720273682]
