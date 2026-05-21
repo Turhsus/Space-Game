@@ -7,14 +7,14 @@ class_name CharacterRosterScreen
 
 signal closed
 
-@onready var _roster_list: VBoxContainer = $Margin/HBox/RosterPanel/ScrollContainer/RosterList
-@onready var _empty_label: Label = $Margin/HBox/RosterPanel/EmptyLabel
-@onready var _detail_name: Label = $Margin/HBox/DetailPanel/VBox/CharacterName
-@onready var _detail_class: Label = $Margin/HBox/DetailPanel/VBox/ClassLabel
-@onready var _detail_level: Label = $Margin/HBox/DetailPanel/VBox/LevelLabel
-@onready var _detail_points: Label = $Margin/HBox/DetailPanel/VBox/PointsLabel
-@onready var _skill_list: VBoxContainer = $Margin/HBox/DetailPanel/VBox/SkillList
-@onready var _no_selection_label: Label = $Margin/HBox/DetailPanel/NoSelectionLabel
+@onready var _roster_list: VBoxContainer = $Margin/VBoxRoot/HBox/RosterPanel/ScrollContainer/RosterList
+@onready var _empty_label: Label = $Margin/VBoxRoot/HBox/RosterPanel/EmptyLabel
+@onready var _detail_name: Label = $Margin/VBoxRoot/HBox/DetailPanel/VBox/CharacterName
+@onready var _detail_class: Label = $Margin/VBoxRoot/HBox/DetailPanel/VBox/ClassLabel
+@onready var _detail_level: Label = $Margin/VBoxRoot/HBox/DetailPanel/VBox/LevelLabel
+@onready var _detail_points: Label = $Margin/VBoxRoot/HBox/DetailPanel/VBox/PointsLabel
+@onready var _skill_list: VBoxContainer = $Margin/VBoxRoot/HBox/DetailPanel/VBox/SkillList
+@onready var _no_selection_label: Label = $Margin/VBoxRoot/HBox/DetailPanel/NoSelectionLabel
 @onready var _close_button: Button = $Margin/VBoxRoot/CloseButton
 
 var _selected: CharacterData = null
