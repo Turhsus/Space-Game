@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://6aki0ioa3x4r" path="res://scripts/units/UnitStats.gd" id="1_1mugq"]
 [ext_resource type="Script" uid="uid://d3bx6kg7db34x" path="res://scripts/units/CharacterData.gd" id="2_44nmx"]
+[ext_resource type="Texture2D" uid="uid://dbix7cdkvkvgx" path="res://assets/units/vahant.png" id="2_den8m"]
 [ext_resource type="Resource" uid="uid://b2magecls0001" path="res://resources/classes/mage.tres" id="3_mage"]
 
 [sub_resource type="Resource" id="Resource_376gu"]
@@ -9,8 +10,9 @@ script = ExtResource("1_1mugq")
 strength = 1
 mana = 3
 aura = 2
-agility = 1
+agility = 4
 vitality = 2
+texture = ExtResource("2_den8m")
 metadata/_custom_type_script = "uid://6aki0ioa3x4r"
 
 [resource]

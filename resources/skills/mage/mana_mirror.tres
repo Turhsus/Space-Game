@@ -1,12 +1,10 @@
-[gd_resource type="Resource" script_class="Skill" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="Skill" format=3 uid="uid://co3a44frq3pr0"]
 
-[ext_resource type="Script" path="res://scripts/skills/Skill.gd" id="1_skill"]
-[ext_resource type="Script" path="res://scripts/skills/SelfTargetStrategy.gd" id="2_strat"]
-[ext_resource type="Script" path="res://scripts/skills/ApplyStatusEffect.gd" id="3_apply"]
-[ext_resource type="Script" path="res://scripts/statuses/RiposteStatus.gd" id="4_riposte"]
-
-[sub_resource type="Resource" id="Resource_strategy"]
-script = ExtResource("2_strat")
+[ext_resource type="Script" uid="uid://b4n21ohawnam6" path="res://scripts/skills/SkillEffect.gd" id="1_7mfnv"]
+[ext_resource type="Script" uid="uid://cc63juv3qpftk" path="res://scripts/skills/Skill.gd" id="1_skill"]
+[ext_resource type="Script" uid="uid://bvfvaj6nouoil" path="res://scripts/skills/SelfTargetStrategy.gd" id="2_strat"]
+[ext_resource type="Script" uid="uid://b7qrh0nkjfwh4" path="res://scripts/skills/ApplyStatusEffect.gd" id="3_apply"]
+[ext_resource type="Script" uid="uid://cvnhjwob6mkc0" path="res://scripts/statuses/RiposteStatus.gd" id="4_riposte"]
 
 [sub_resource type="Resource" id="Resource_status"]
 script = ExtResource("4_riposte")
@@ -15,11 +13,13 @@ display_name = "Mana Mirror"
 [sub_resource type="Resource" id="Resource_apply"]
 script = ExtResource("3_apply")
 status = SubResource("Resource_status")
-duration_turns = 1
+
+[sub_resource type="Resource" id="Resource_strategy"]
+script = ExtResource("2_strat")
 
 [resource]
 script = ExtResource("1_skill")
 display_name = "Mana Mirror"
 description = "Reflective wards lash back at any attacker until the start of your next turn."
 target_strategy = SubResource("Resource_strategy")
-effects = Array[Resource]([SubResource("Resource_apply")])
+effects = Array[ExtResource("1_7mfnv")]([SubResource("Resource_apply")])

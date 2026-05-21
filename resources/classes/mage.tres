@@ -1,8 +1,14 @@
 [gd_resource type="Resource" script_class="CharacterClass" format=3 uid="uid://b2magecls0001"]
 
 [ext_resource type="Script" uid="uid://dgvqvvye3mutu" path="res://scripts/units/CharacterClass.gd" id="1_mage"]
-[ext_resource type="Script" path="res://scripts/units/Skill.gd" id="2_51576"]
+[ext_resource type="Script" uid="uid://cc63juv3qpftk" path="res://scripts/skills/Skill.gd" id="2_skill"]
+[ext_resource type="Resource" uid="uid://b4uwr2yoixscb" path="res://resources/skills/mage/arcane_bolt.tres" id="3_ab"]
+[ext_resource type="Resource" uid="uid://c2tdqcpj0lrxn" path="res://resources/skills/mage/frost_nova.tres" id="4_fn"]
+[ext_resource type="Resource" uid="uid://d0lhpg3stx3wk" path="res://resources/skills/mage/mage_armor.tres" id="5_ma"]
+[ext_resource type="Resource" uid="uid://co3a44frq3pr0" path="res://resources/skills/mage/mana_mirror.tres" id="6_mm"]
 
 [resource]
 script = ExtResource("1_mage")
 display_name = "Mage"
+focus = 1
+skill_tree = Array[ExtResource("2_skill")]([ExtResource("3_ab"), ExtResource("4_fn"), ExtResource("5_ma"), ExtResource("6_mm")])

@@ -29,7 +29,9 @@ func get_defense() -> int:
 
 
 func get_attack() -> int:
-	var base: int = base_stats.strength if base_stats else 0
+	# Fallback focus = 0 (Strength) when no class is assigned.
+	var focus: int = character_class.focus if character_class else 0
+	var base: int = base_stats.get_stat(focus) if base_stats else 0
 	var boost: int = character_class.atk_boost if character_class else 0
 	return base + boost
 
