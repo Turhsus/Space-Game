@@ -196,7 +196,7 @@ func get_visible_cells(player_units: Array[Unit]) -> Array[Vector2i]:
 		if unit.stats == null:
 			continue
 		var origin: Vector2i = unit.current_cell
-		var base_range: int = unit.stats.detection_range
+		var base_range: int = unit.get_vision()
 		var stand_type: TileType = get_tile_type(origin)
 		var effective_range: int = base_range
 		if stand_type and stand_type.detection_cost > 1:

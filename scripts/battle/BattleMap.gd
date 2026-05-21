@@ -449,7 +449,7 @@ func _select(unit: Unit) -> void:
 	selected_unit = unit
 	pre_action_cell = unit.current_cell
 	phase = Phase.SELECTED
-	reachable_cells = grid.get_reachable_cells(unit.current_cell, unit.stats.move_range)
+	reachable_cells = grid.get_reachable_cells(unit.current_cell, unit.get_move())
 	_show_highlights(reachable_cells, highlight_scene)
 	unit.set_highlighted(true)
 

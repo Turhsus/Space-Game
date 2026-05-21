@@ -26,19 +26,43 @@ func _ready() -> void:
 		return
 	if stats.texture:
 		sprite.texture = stats.texture
-	current_hp = stats.max_hp
+	current_hp = get_max_hp()
 	current_cell = start_cell
 
 	_health_bar = HealthBar.new()
 	add_child(_health_bar)
-	_health_bar.set_health(current_hp, stats.max_hp)
+	_health_bar.set_health(current_hp, get_max_hp())
+
+
+func get_max_hp() -> int:
+	return 0
+
+
+func get_move() -> int:
+	return 0
+
+
+func get_defense() -> int:
+	return 0
+
+
+func get_attack() -> int:
+	return 0
+
+
+func get_vision() -> int:
+	return 0
+
+
+func get_agility() -> int:
+	return 0
 
 
 func take_damage(amount: int) -> void:
 	current_hp -= amount
 	print("%s took %d damage (hp: %d)" % [name, amount, current_hp])
 	if _health_bar:
-		_health_bar.set_health(current_hp, stats.max_hp)
+		_health_bar.set_health(current_hp, get_max_hp())
 	if current_hp <= 0:
 		died.emit(self)
 

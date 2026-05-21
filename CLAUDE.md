@@ -20,7 +20,7 @@ scripts/
     SquadAssignmentScreen.gd — popup that picks roster characters, shows travel days, confirms deploy
   battle/
     BattleMap.gd           — root battle scene; deploys units, drives game loop
-    TurnController.gd      — initiative-based per-unit turn order (speed + 1d4); rounds end when every unit has acted
+    TurnController.gd      — initiative-based per-unit turn order (agility + 1d4); rounds end when every unit has acted
     CombatCalculator.gd    — stateless static methods for hit/damage/crit resolution
     AIBehavior.gd          — base class for enemy AI; subclass and override take_turn()
     GreedyMeleeAI.gd       — concrete AI: moves toward nearest player unit and attacks

@@ -5,5 +5,5 @@ class_name CombatCalculator
 
 
 static func apply_attack(attacker: Unit, defender: Unit) -> void:
-	var damage: int = attacker.stats.attack
+	var damage: int = attacker.get_attack() - defender.get_defense()
 	defender.take_damage(damage)

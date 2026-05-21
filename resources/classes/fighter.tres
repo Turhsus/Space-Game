@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="CharacterClass" format=3 uid="uid://dshy1gip7ilxc"]
+
+[ext_resource type="Script" uid="uid://dgvqvvye3mutu" path="res://scripts/units/CharacterClass.gd" id="1_k2608"]
+
+[resource]
+script = ExtResource("1_k2608")
+display_name = "Fighter"

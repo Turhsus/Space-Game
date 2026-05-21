@@ -10,3 +10,39 @@ enum Status { HEALTHY, WOUNDED, DEAD }
 
 var character_data: CharacterData = null
 var status: Status = Status.HEALTHY
+
+
+func get_max_hp() -> int:
+	if character_data == null:
+		return 0
+	return character_data.get_max_hp()
+
+
+func get_move() -> int:
+	if character_data == null:
+		return 0
+	return character_data.get_move()
+
+
+func get_defense() -> int:
+	if character_data == null:
+		return 0
+	return character_data.get_defense()
+
+
+func get_attack() -> int:
+	if character_data == null:
+		return 0
+	return character_data.get_attack()
+
+
+func get_vision() -> int:
+	if character_data == null:
+		return 0
+	return character_data.get_vision()
+
+
+func get_agility() -> int:
+	if character_data == null:
+		return 0
+	return character_data.get_agility()

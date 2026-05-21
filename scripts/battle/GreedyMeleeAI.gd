@@ -44,7 +44,7 @@ func _best_move_cell(enemy: Unit, target: Unit, battle: BattleMap) -> Vector2i:
 	if path.is_empty():
 		return enemy.current_cell
 
-	var remaining: int = enemy.stats.move_range
+	var remaining: int = enemy.get_move()
 	var dest: Vector2i = enemy.current_cell
 	for i in range(1, path.size()):
 		var cell: Vector2i = path[i]

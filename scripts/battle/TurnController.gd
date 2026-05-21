@@ -2,9 +2,9 @@ extends Node
 class_name TurnController
 
 # Initiative-based turn order.
-# At mission start, each unit rolls initiative = speed + randi_range(1, 4).
+# At mission start, each unit rolls initiative = agility + randi_range(1, 4).
 # That order persists for the entire mission (a unit's roll is fixed once made).
-# Units act in initiative order (high to low). Ties broken by raw speed, then
+# Units act in initiative order (high to low). Ties broken by raw agility, then
 # by faction (PLAYER before others). Players still tied can be played in any
 # order chosen by the player.
 #
@@ -53,13 +53,13 @@ func active_units() -> Array[Unit]:
 		result.append(first)
 		return result
 	var init0: int = int(_initiative.get(first, 0))
-	var speed0: int = _speed_of(first)
+	var agility0: int = _agility_of(first)
 	for unit in _queue:
 		if unit.faction != Unit.Faction.PLAYER:
 			break
 		if int(_initiative.get(unit, 0)) != init0:
 			break
-		if _speed_of(unit) != speed0:
+		if _agility_of(unit) != agility0:
 			break
 		result.append(unit)
 	return result
@@ -100,8 +100,8 @@ func on_unit_died(unit: Unit) -> void:
 # ── Internals ─────────────────────────────────────────────────────────────────
 
 func _roll_and_insert(unit: Unit) -> void:
-	var speed: int = _speed_of(unit)
-	var init: int = speed + randi_range(1, 4)
+	var agility: int = _agility_of(unit)
+	var init: int = agility + randi_range(1, 4)
 	_initiative[unit] = init
 	var pos: int = _sorted_position(_order, unit)
 	_order.insert(pos, unit)
@@ -122,18 +122,18 @@ func _goes_before(a: Unit, b: Unit) -> bool:
 	var bi: int = int(_initiative.get(b, 0))
 	if ai != bi:
 		return ai > bi
-	var aspeed: int = _speed_of(a)
-	var bspeed: int = _speed_of(b)
-	if aspeed != bspeed:
-		return aspeed > bspeed
-	# Same initiative and speed: PLAYER goes first.
+	var aagility: int = _agility_of(a)
+	var bagility: int = _agility_of(b)
+	if aagility != bagility:
+		return aagility > bagility
+	# Same initiative and agility: PLAYER goes first.
 	var ap: int = 0 if a.faction == Unit.Faction.PLAYER else 1
 	var bp: int = 0 if b.faction == Unit.Faction.PLAYER else 1
 	return ap < bp
 
 
-func _speed_of(unit: Unit) -> int:
-	return unit.stats.speed if unit and unit.stats else 0
+func _agility_of(unit: Unit) -> int:
+	return unit.get_agility() if unit else 0
 
 
 func _begin_round() -> void:
@@ -202,6 +202,6 @@ func _print_turn_order() -> void:
 	for i in _queue.size():
 		var u: Unit = _queue[i]
 		var faction_str: String = Unit.Faction.keys()[u.faction]
-		print("  %d. %s [%s] init=%d speed=%d" % [
-			i + 1, u.name, faction_str, int(_initiative.get(u, 0)), _speed_of(u)
+		print("  %d. %s [%s] init=%d agility=%d" % [
+			i + 1, u.name, faction_str, int(_initiative.get(u, 0)), _agility_of(u)
 		])
