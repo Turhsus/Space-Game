@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DoubleSkillRangeAbility" load_steps=2 format=3 uid="uid://cextreach2xvht"]
+
+[ext_resource type="Script" uid="uid://bv2rng2xability" path="res://scripts/units/DoubleSkillRangeAbility.gd" id="1_dblrng"]
+
+[resource]
+script = ExtResource("1_dblrng")
+display_name = "Extended Reach"
+description = "Any skill Vahant uses has double its base range."
+metadata/_custom_type_script = "uid://bv2rng2xability"
