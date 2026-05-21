@@ -25,9 +25,8 @@ func get_move() -> int:
 
 
 func get_defense() -> int:
-	if character_data == null:
-		return active_defense_bonus
-	return character_data.get_defense() + active_defense_bonus
+	var base: int = character_data.get_defense() if character_data else 0
+	return _apply_defense_modifiers(base)
 
 
 func get_attack() -> int:

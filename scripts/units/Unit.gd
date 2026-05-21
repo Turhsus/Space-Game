@@ -18,11 +18,10 @@ enum Faction { PLAYER, ENEMY, NEUTRAL, ALLY }
 var current_cell: Vector2i
 var current_hp: int
 var has_acted: bool = false
-# Active self-buff state set by skills via SkillExecutor. Ticks down in
-# on_turn_start; cleared when buff_remaining_turns reaches 0.
-var active_defense_bonus: int = 0
-var active_riposte: bool = false
-var buff_remaining_turns: int = 0
+# Persistent state attached by ApplyStatusEffect (or directly by code). Each
+# entry is an ActiveStatus(template, remaining_turns); the template carries
+# the behavior hooks, the wrapper holds per-application duration.
+var active_statuses: Array[ActiveStatus] = []
 var _health_bar: HealthBar
 
 
@@ -50,7 +49,18 @@ func get_move() -> int:
 
 func get_defense() -> int:
 	var base: int = unit_data.get_defense() if unit_data else 0
-	return base + active_defense_bonus
+	return _apply_defense_modifiers(base)
+
+
+# Runs every active status's modify_defense over the supplied base. Lives on
+# Unit (not as a free function) so Character can override get_defense to use
+# character_data while still going through the same modifier pipeline.
+func _apply_defense_modifiers(base: int) -> int:
+	var result: int = base
+	for active in active_statuses:
+		if active != null and active.template != null:
+			result = active.template.modify_defense(self, result)
+	return result
 
 
 func get_attack() -> int:
@@ -85,12 +95,43 @@ func set_acted(value: bool) -> void:
 	modulate = Color(0.5, 0.5, 0.5, 1.0) if value else Color.WHITE
 
 
-# Called by TurnController when this unit's initiative slot comes up. Ticks
-# down any active skill buff; clears bonuses when the duration expires.
-func on_turn_start() -> void:
-	if buff_remaining_turns <= 0:
+# Attach a status to this unit for `duration_turns` of this unit's turns.
+# Multiple instances of the same template stack as separate entries (each
+# ticks independently). Skills funnel through ApplyStatusEffect; gameplay
+# code can call this directly for non-skill sources.
+func apply_status(template: StatusEffect, duration_turns: int) -> void:
+	if template == null or duration_turns <= 0:
 		return
-	buff_remaining_turns -= 1
-	if buff_remaining_turns == 0:
-		active_defense_bonus = 0
-		active_riposte = false
+	var active := ActiveStatus.new(template, duration_turns)
+	active_statuses.append(active)
+	template.on_apply(self)
+
+
+# Combat event hook: CombatCalculator calls this after a basic attack lands
+# and the defender survives. Lets statuses like Riposte react.
+func on_attacked(attacker: Unit) -> void:
+	# Snapshot the array — a status's reaction (e.g., killing the attacker)
+	# could remove statuses mid-iteration. Reactions to the counter-attack
+	# itself are handled when CombatCalculator's recursive apply_attack runs.
+	var snapshot: Array[ActiveStatus] = active_statuses.duplicate()
+	for active in snapshot:
+		if active != null and active.template != null:
+			active.template.on_owner_attacked(self, attacker)
+
+
+# Called by TurnController when this unit's initiative slot comes up. Ticks
+# every active status down by one; expired statuses fire on_remove and drop
+# off. Iterate backwards so removals are safe.
+func on_turn_start() -> void:
+	var i: int = active_statuses.size() - 1
+	while i >= 0:
+		var active: ActiveStatus = active_statuses[i]
+		if active == null or active.template == null:
+			active_statuses.remove_at(i)
+		else:
+			active.remaining_turns -= 1
+			active.template.on_turn_start(self)
+			if active.remaining_turns <= 0:
+				active.template.on_remove(self)
+				active_statuses.remove_at(i)
+		i -= 1

@@ -545,28 +545,22 @@ func _on_skills_chosen() -> void:
 
 func _on_skill_chosen(skill: Skill) -> void:
 	_pending_skill = skill
-	match skill.target_mode:
-		Skill.TargetMode.SELF:
-			SkillExecutor.execute(skill, selected_unit, Vector2i.ZERO, self)
-			_finish_unit_action(selected_unit)
-		Skill.TargetMode.SINGLE_ADJACENT_ENEMY:
-			_skill_target_cells = _adjacent_enemy_cells(selected_unit)
-			if _skill_target_cells.is_empty():
-				# No valid target — bounce back to the action menu rather than
-				# dead-ending in SKILL_TARGETING with nothing clickable.
-				_on_skill_cancelled()
-				return
-			phase = Phase.SKILL_TARGETING
-			_show_highlights(_skill_target_cells, attack_highlight_scene)
-		Skill.TargetMode.ALL_ADJACENT_ENEMIES:
-			# Show the full 4-neighborhood as the AOE footprint; the click
-			# anywhere in it confirms the cast.
-			_skill_target_cells = _adjacent_in_bounds(selected_unit)
-			if _skill_target_cells.is_empty():
-				_on_skill_cancelled()
-				return
-			phase = Phase.SKILL_TARGETING
-			_show_highlights(_skill_target_cells, attack_highlight_scene)
+	if skill.target_strategy == null:
+		push_warning("Skill '%s' has no target_strategy." % skill.display_name)
+		_on_skill_cancelled()
+		return
+	if not skill.target_strategy.requires_target_click():
+		skill.cast(selected_unit, Vector2i.ZERO, self)
+		_finish_unit_action(selected_unit)
+		return
+	_skill_target_cells = skill.target_strategy.get_valid_target_cells(selected_unit, self)
+	if _skill_target_cells.is_empty():
+		# No valid target — bounce back to the action menu rather than
+		# dead-ending in SKILL_TARGETING with nothing clickable.
+		_on_skill_cancelled()
+		return
+	phase = Phase.SKILL_TARGETING
+	_show_highlights(_skill_target_cells, attack_highlight_scene)
 
 
 func _on_skill_cancelled() -> void:
@@ -586,7 +580,7 @@ func _handle_skill_target_click(cell: Vector2i) -> void:
 	if _pending_skill == null or not (cell in _skill_target_cells):
 		_cancel_skill_targeting()
 		return
-	SkillExecutor.execute(_pending_skill, selected_unit, cell, self)
+	_pending_skill.cast(selected_unit, cell, self)
 	_finish_unit_action(selected_unit)
 
 
@@ -861,21 +855,6 @@ func _adjacent_enemy_cells(unit: Unit) -> Array[Vector2i]:
 			continue
 		var occupant: Unit = grid.get_unit_at(neighbor) as Unit
 		if occupant and occupant.faction != unit.faction:
-			cells.append(neighbor)
-	return cells
-
-
-# In-bounds 4-neighborhood of a unit, regardless of occupancy. Used to render
-# AOE skill footprints (player needs to see the area even if some cells are
-# empty or contain friendlies).
-func _adjacent_in_bounds(unit: Unit) -> Array[Vector2i]:
-	var cells: Array[Vector2i] = []
-	var offsets: Array[Vector2i] = [
-		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
-	]
-	for offset in offsets:
-		var neighbor: Vector2i = unit.current_cell + offset
-		if grid.is_in_bounds(neighbor):
 			cells.append(neighbor)
 	return cells
 
