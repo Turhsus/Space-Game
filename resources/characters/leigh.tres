@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3 uid="uid://b8no3mu8dr4x"]
+
+[ext_resource type="Script" uid="uid://6aki0ioa3x4r" path="res://scripts/units/UnitStats.gd" id="1_stats"]
+[ext_resource type="Texture2D" uid="uid://bukbw3gagna4b" path="res://assets/units/leigh.png" id="2_3gqva"]
+[ext_resource type="Script" uid="uid://d3bx6kg7db34x" path="res://scripts/units/CharacterData.gd" id="2_char"]
+[ext_resource type="Resource" path="res://resources/classes/rogue.tres" id="3_rogue"]
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("1_stats")
+strength = 2
+mana = 1
+aura = 2
+agility = 5
+vitality = 2
+texture = ExtResource("2_3gqva")
+metadata/_custom_type_script = "uid://6aki0ioa3x4r"
+
+[resource]
+script = ExtResource("2_char")
+display_name = "Leigh"
+base_stats = SubResource("Resource_stats")
+character_class = ExtResource("3_rogue")
+metadata/_custom_type_script = "uid://d3bx6kg7db34x"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CharacterClass" format=3 uid="uid://b5roguecls000"]
+
+[ext_resource type="Script" uid="uid://dgvqvvye3mutu" path="res://scripts/units/CharacterClass.gd" id="1_rogue"]
+[ext_resource type="Script" uid="uid://cc63juv3qpftk" path="res://scripts/skills/Skill.gd" id="2_skill"]
+[ext_resource type="Resource" uid="uid://b1roguebkstab" path="res://resources/skills/rogue/backstab.tres" id="3_bs"]
+[ext_resource type="Resource" uid="uid://b2roguethrkn" path="res://resources/skills/rogue/throwing_knife.tres" id="4_tk"]
+[ext_resource type="Resource" uid="uid://b3rogueshstp" path="res://resources/skills/rogue/shadow_step.tres" id="5_ss"]
+[ext_resource type="Resource" uid="uid://b4roguectrst" path="res://resources/skills/rogue/counterstrike.tres" id="6_cs"]
+
+[resource]
+script = ExtResource("1_rogue")
+display_name = "Rogue"
+focus = 3
+hp_boost = -1
+skill_tree = Array[ExtResource("2_skill")]([ExtResource("3_bs"), ExtResource("4_tk"), ExtResource("5_ss"), ExtResource("6_cs")])

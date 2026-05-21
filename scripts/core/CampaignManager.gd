@@ -9,6 +9,7 @@ const DEFAULT_WOUND_RECOVERY_DAYS: int = 3
 const STARTING_ROSTER_PATHS: Array[String] = [
 	"res://resources/characters/sigarus.tres",
 	"res://resources/characters/vahant.tres",
+	"res://resources/characters/leigh.tres",
 ]
 
 # Reason a character left the active roster. Extend as additional departure

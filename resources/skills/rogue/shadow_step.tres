@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Skill" format=3 uid="uid://b3rogueshstp"]
+
+[ext_resource type="Script" uid="uid://b4n21ohawnam6" path="res://scripts/skills/SkillEffect.gd" id="1_eff"]
+[ext_resource type="Script" uid="uid://cc63juv3qpftk" path="res://scripts/skills/Skill.gd" id="1_skill"]
+[ext_resource type="Script" uid="uid://bvfvaj6nouoil" path="res://scripts/skills/SelfTargetStrategy.gd" id="2_strat"]
+[ext_resource type="Script" uid="uid://b7qrh0nkjfwh4" path="res://scripts/skills/ApplyStatusEffect.gd" id="3_apply"]
+[ext_resource type="Script" uid="uid://7lhnv1pl1fyk" path="res://scripts/statuses/DefenseBuffStatus.gd" id="4_defbuff"]
+
+[sub_resource type="Resource" id="Resource_status"]
+script = ExtResource("4_defbuff")
+bonus = 5
+display_name = "Shadow Step"
+
+[sub_resource type="Resource" id="Resource_apply"]
+script = ExtResource("3_apply")
+status = SubResource("Resource_status")
+duration_turns = 2
+
+[sub_resource type="Resource" id="Resource_strategy"]
+script = ExtResource("2_strat")
+
+[resource]
+script = ExtResource("1_skill")
+display_name = "Shadow Step"
+description = "Slip into the shadows: +5 defense for 2 of your turns."
+target_strategy = SubResource("Resource_strategy")
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_apply")])
