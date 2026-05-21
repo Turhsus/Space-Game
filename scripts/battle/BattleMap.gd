@@ -116,7 +116,7 @@ func _deploy_roster() -> void:
 	for i in deployable.size():
 		var data: CharacterData = deployable[i]
 		var character = character_scene.instantiate()
-		character.stats = data.class_stats
+		character.stats = data.base_stats
 		character.faction = Unit.Faction.PLAYER
 		character.character_data = data
 		character.status = _campaign_status_for(data)
@@ -225,7 +225,7 @@ func _deploy_npcs() -> void:
 			continue
 		var npc = character_scene.instantiate()
 		npc.character_data = placement.character_data
-		npc.stats = placement.character_data.class_stats
+		npc.stats = placement.character_data.base_stats
 		npc.faction = Unit.Faction.NEUTRAL
 		npc.start_cell = placement.cell
 		units_root.add_child(npc)
@@ -449,7 +449,7 @@ func _select(unit: Unit) -> void:
 	selected_unit = unit
 	pre_action_cell = unit.current_cell
 	phase = Phase.SELECTED
-	reachable_cells = grid.get_reachable_cells(unit.current_cell, unit.get_move())
+	reachable_cells = grid.get_reachable_cells(unit.current_cell, unit.stats.move_range)
 	_show_highlights(reachable_cells, highlight_scene)
 	unit.set_highlighted(true)
 
