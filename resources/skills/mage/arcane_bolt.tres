@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Skill" format=3 uid="uid://b4uwr2yoixscb"]
+
+[ext_resource type="Script" uid="uid://cc63juv3qpftk" path="res://scripts/skills/Skill.gd" id="1_skill"]
+[ext_resource type="Script" uid="uid://b4n21ohawnam6" path="res://scripts/skills/SkillEffect.gd" id="1_ysodw"]
+[ext_resource type="Script" uid="uid://dl1afgpdhlvpa" path="res://scripts/skills/InclusiveRangeEnemyTargetStrategy.gd" id="2_strat"]
+[ext_resource type="Script" uid="uid://blmh1ptdrbusg" path="res://scripts/skills/DamageEffect.gd" id="3_dmg"]
+
+[sub_resource type="Resource" id="Resource_damage"]
+script = ExtResource("3_dmg")
+
+[sub_resource type="Resource" id="Resource_strategy"]
+script = ExtResource("2_strat")
+max_range = 2
+
+[resource]
+script = ExtResource("1_skill")
+display_name = "Arcane Bolt"
+description = "A bolt of arcane energy striking any enemy within 2 tiles. Deals normal damage."
+target_strategy = SubResource("Resource_strategy")
+effects = Array[ExtResource("1_ysodw")]([SubResource("Resource_damage")])

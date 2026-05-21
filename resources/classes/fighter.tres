@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="CharacterClass" load_steps=6 format=3 uid="uid://dshy1gip7ilxc"]
+[gd_resource type="Resource" script_class="CharacterClass" format=3 uid="uid://dshy1gip7ilxc"]
 
 [ext_resource type="Script" uid="uid://dgvqvvye3mutu" path="res://scripts/units/CharacterClass.gd" id="1_k2608"]
+[ext_resource type="Script" path="res://scripts/units/Skill.gd" id="2_78nq7"]
 [ext_resource type="Resource" path="res://resources/skills/fighter/power_attack.tres" id="2_pa"]
 [ext_resource type="Resource" path="res://resources/skills/fighter/cleave.tres" id="3_cl"]
 [ext_resource type="Resource" path="res://resources/skills/fighter/bulwark.tres" id="4_bw"]
@@ -9,4 +10,4 @@
 [resource]
 script = ExtResource("1_k2608")
 display_name = "Fighter"
-skill_tree = Array[Resource]([ExtResource("2_pa"), ExtResource("3_cl"), ExtResource("4_bw"), ExtResource("5_rp")])
+skill_tree = Array[ExtResource("2_78nq7")]([ExtResource("2_pa"), ExtResource("3_cl"), ExtResource("4_bw"), ExtResource("5_rp")])

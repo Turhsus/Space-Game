@@ -8,6 +8,7 @@ const DEFAULT_WOUND_RECOVERY_DAYS: int = 3
 # Characters that exist in the roster before the player has played a battle.
 const STARTING_ROSTER_PATHS: Array[String] = [
 	"res://resources/characters/sigarus.tres",
+	"res://resources/characters/vahant.tres",
 ]
 
 # Reason a character left the active roster. Extend as additional departure
