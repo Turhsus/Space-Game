@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/campaign/SquadAssignment.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/ui/world_map/WorldNodeMarker.tscn" id="6"]
 [ext_resource type="Resource" path="res://resources/world/main_continent.tres" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/ui/world_map/CharacterRosterScreen.tscn" id="8"]
 
 [node name="WorldMap" type="Control" unique_id=241052488]
 layout_mode = 3
@@ -15,6 +16,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
 graph = ExtResource("7")
+roster_screen_scene = ExtResource("8")
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1956332710]
 layout_mode = 1
@@ -91,6 +93,22 @@ offset_bottom = -30.0
 grow_vertical = 0
 theme_override_font_sizes/font_size = 24
 text = "Back"
+
+[node name="RosterButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -80.0
+offset_right = -40.0
+offset_bottom = -30.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 24
+text = "Roster"
 
 [node name="NodeMissionPopup" parent="." unique_id=301342862 instance=ExtResource("4")]
 visible = false

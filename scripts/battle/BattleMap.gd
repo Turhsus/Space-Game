@@ -11,6 +11,7 @@ const DeploymentSidebarScript = preload("res://scripts/ui/DeploymentSidebar.gd")
 @onready var highlights_root: Node2D = $Highlights
 @onready var terrain_overlay: Node2D = $TerrainOverlay
 @onready var action_menu: ActionMenu = $UI/ActionMenu
+@onready var skill_menu: SkillMenu = $UI/SkillMenu
 @onready var victory_screen: VictoryScreen = $UI/VictoryScreen
 @onready var defeat_screen: DefeatScreen = $UI/DefeatScreen
 @onready var game_over_screen: Control = $UI/GameOverScreen
@@ -24,12 +25,18 @@ const DeploymentSidebarScript = preload("res://scripts/ui/DeploymentSidebar.gd")
 @export var character_scene: PackedScene
 @export var mission: MissionData
 
-enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING, DEPLOYMENT }
+enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING, SKILL_PICKING, SKILL_TARGETING, DEPLOYMENT }
 
 var phase: Phase = Phase.IDLE
 var selected_unit: Unit = null
 var reachable_cells: Array[Vector2i] = []
 var attack_target_cells: Array[Vector2i] = []
+# Skills the selected unit can use right now (computed in _enter_action_phase).
+var _available_skills: Array[Skill] = []
+# The skill picked from SkillMenu and awaiting targeting.
+var _pending_skill: Skill = null
+# Cells the player may click to complete a SKILL_TARGETING action.
+var _skill_target_cells: Array[Vector2i] = []
 var turn_controller: TurnController
 var game_over: bool = false
 # Where the selected unit was standing before its current move/action.
@@ -76,9 +83,12 @@ func _ready() -> void:
 	_deploy_npcs()
 
 	action_menu.attack_chosen.connect(_on_attack_chosen)
+	action_menu.skills_chosen.connect(_on_skills_chosen)
 	action_menu.talk_chosen.connect(_on_talk_chosen)
 	action_menu.wait_chosen.connect(_on_wait_chosen)
 	action_menu.undo_chosen.connect(_on_undo_chosen)
+	skill_menu.skill_chosen.connect(_on_skill_chosen)
+	skill_menu.cancelled.connect(_on_skill_cancelled)
 
 	if mission != null and mission.fog_of_war:
 		fog_layer = FogLayer.new()
@@ -288,6 +298,7 @@ func _end_battle(victorious: bool) -> void:
 	game_over = true
 	if victorious:
 		_commit_recruits()
+		_award_levels()
 	_resolve_wounds()
 	# An empty roster after wound resolution is terminal regardless of the
 	# mission outcome or its danger level — there is no squad to deploy next.
@@ -329,6 +340,14 @@ func _resolve_wounds() -> void:
 			CampaignManager.resolve_downed(character)
 
 
+# Every character that was on the map at battle start gets one level. Downed
+# characters get a level too — wound resolution still runs separately, and
+# permadeath erases their status anyway, so the award is moot in that case.
+func _award_levels() -> void:
+	for character in _deployed_characters:
+		CampaignManager.award_level(character)
+
+
 func _has_living_unit_for(character: CharacterData) -> bool:
 	for unit in units_of_faction(Unit.Faction.PLAYER):
 		if unit is CharacterScript and unit.character_data == character and not unit.is_queued_for_deletion():
@@ -366,9 +385,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				_deselect()
 			Phase.ATTACK_TARGETING:
 				_cancel_attack_targeting()
+			Phase.SKILL_TARGETING:
+				_cancel_skill_targeting()
 			Phase.DEPLOYMENT:
 				_clear_deployment_selection()
-			# AWAITING_ACTION and IDLE: ignore — only the menu can advance.
+			# AWAITING_ACTION, SKILL_PICKING, and IDLE: ignore — menus drive.
 		return
 	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -391,6 +412,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_handle_attack_target_click(cell)
 			else:
 				_cancel_attack_targeting()
+		Phase.SKILL_PICKING:
+			pass  # Locked — SkillMenu drives the next step.
+		Phase.SKILL_TARGETING:
+			if grid.is_in_bounds(cell):
+				_handle_skill_target_click(cell)
+			else:
+				_cancel_skill_targeting()
 		Phase.DEPLOYMENT:
 			if grid.is_in_bounds(cell):
 				_handle_deployment_click(cell)
@@ -441,8 +469,12 @@ func _cancel_attack_targeting() -> void:
 	# so Undo / Wait remain available.
 	phase = Phase.AWAITING_ACTION
 	_clear_highlights()
-	_position_menu_near_unit(selected_unit)
-	action_menu.show_menu(not attack_target_cells.is_empty())
+	_position_menu_near_unit(action_menu, selected_unit)
+	action_menu.show_menu(
+		not attack_target_cells.is_empty(),
+		false,
+		not _available_skills.is_empty(),
+	)
 
 
 # ── Phases ────────────────────────────────────────────────────────────────────
@@ -463,29 +495,112 @@ func _deselect() -> void:
 	phase = Phase.IDLE
 	reachable_cells = []
 	attack_target_cells = []
+	_available_skills = []
+	_pending_skill = null
+	_skill_target_cells = []
 	_clear_highlights()
 	action_menu.hide_menu()
+	skill_menu.hide_menu()
 
 
 func _enter_action_phase() -> void:
 	phase = Phase.AWAITING_ACTION
 	attack_target_cells = _adjacent_enemy_cells(selected_unit)
 	var can_talk: bool = _adjacent_recruitable_npc(selected_unit) != null
-	_position_menu_near_unit(selected_unit)
-	action_menu.show_menu(not attack_target_cells.is_empty(), can_talk)
+	_available_skills = _skills_for(selected_unit)
+	_position_menu_near_unit(action_menu, selected_unit)
+	action_menu.show_menu(not attack_target_cells.is_empty(), can_talk, not _available_skills.is_empty())
 
 
-func _position_menu_near_unit(unit: Unit) -> void:
+# Unlocked class skills for a unit, or empty if it has no character_data
+# (enemies, NPCs, units without a class). Read from CampaignManager so unlocks
+# made on the WorldMap take effect immediately.
+func _skills_for(unit: Unit) -> Array[Skill]:
+	if not (unit is CharacterScript):
+		return []
+	var data: CharacterData = (unit as CharacterScript).character_data
+	if data == null:
+		return []
+	return CampaignManager.get_unlocked_skills(data)
+
+
+func _position_menu_near_unit(menu: Control, unit: Unit) -> void:
 	# Anchor the menu's top-left at the unit's top-right corner.
 	# Convert the world-space anchor point to screen-space (accounts for camera pan/zoom).
 	var unit_top_right_world: Vector2 = unit.position + Vector2(32, -64)
 	var screen_pos: Vector2 = get_viewport().canvas_transform * unit_top_right_world
-	action_menu.global_position = screen_pos
+	menu.global_position = screen_pos
 
 
 func _on_attack_chosen() -> void:
 	phase = Phase.ATTACK_TARGETING
 	_show_highlights(attack_target_cells, attack_highlight_scene)
+
+
+func _on_skills_chosen() -> void:
+	phase = Phase.SKILL_PICKING
+	_position_menu_near_unit(skill_menu, selected_unit)
+	skill_menu.show_menu(_available_skills)
+
+
+func _on_skill_chosen(skill: Skill) -> void:
+	_pending_skill = skill
+	match skill.target_mode:
+		Skill.TargetMode.SELF:
+			SkillExecutor.execute(skill, selected_unit, Vector2i.ZERO, self)
+			_finish_unit_action(selected_unit)
+		Skill.TargetMode.SINGLE_ADJACENT_ENEMY:
+			_skill_target_cells = _adjacent_enemy_cells(selected_unit)
+			if _skill_target_cells.is_empty():
+				# No valid target — bounce back to the action menu rather than
+				# dead-ending in SKILL_TARGETING with nothing clickable.
+				_on_skill_cancelled()
+				return
+			phase = Phase.SKILL_TARGETING
+			_show_highlights(_skill_target_cells, attack_highlight_scene)
+		Skill.TargetMode.ALL_ADJACENT_ENEMIES:
+			# Show the full 4-neighborhood as the AOE footprint; the click
+			# anywhere in it confirms the cast.
+			_skill_target_cells = _adjacent_in_bounds(selected_unit)
+			if _skill_target_cells.is_empty():
+				_on_skill_cancelled()
+				return
+			phase = Phase.SKILL_TARGETING
+			_show_highlights(_skill_target_cells, attack_highlight_scene)
+
+
+func _on_skill_cancelled() -> void:
+	_pending_skill = null
+	_skill_target_cells = []
+	phase = Phase.AWAITING_ACTION
+	_clear_highlights()
+	_position_menu_near_unit(action_menu, selected_unit)
+	action_menu.show_menu(
+		not attack_target_cells.is_empty(),
+		false,
+		not _available_skills.is_empty(),
+	)
+
+
+func _handle_skill_target_click(cell: Vector2i) -> void:
+	if _pending_skill == null or not (cell in _skill_target_cells):
+		_cancel_skill_targeting()
+		return
+	SkillExecutor.execute(_pending_skill, selected_unit, cell, self)
+	_finish_unit_action(selected_unit)
+
+
+func _cancel_skill_targeting() -> void:
+	_pending_skill = null
+	_skill_target_cells = []
+	phase = Phase.AWAITING_ACTION
+	_clear_highlights()
+	_position_menu_near_unit(action_menu, selected_unit)
+	action_menu.show_menu(
+		not attack_target_cells.is_empty(),
+		false,
+		not _available_skills.is_empty(),
+	)
 
 
 func _on_talk_chosen() -> void:
@@ -746,6 +861,21 @@ func _adjacent_enemy_cells(unit: Unit) -> Array[Vector2i]:
 			continue
 		var occupant: Unit = grid.get_unit_at(neighbor) as Unit
 		if occupant and occupant.faction != unit.faction:
+			cells.append(neighbor)
+	return cells
+
+
+# In-bounds 4-neighborhood of a unit, regardless of occupancy. Used to render
+# AOE skill footprints (player needs to see the area even if some cells are
+# empty or contain friendlies).
+func _adjacent_in_bounds(unit: Unit) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var offsets: Array[Vector2i] = [
+		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
+	]
+	for offset in offsets:
+		var neighbor: Vector2i = unit.current_cell + offset
+		if grid.is_in_bounds(neighbor):
 			cells.append(neighbor)
 	return cells
 

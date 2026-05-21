@@ -18,6 +18,11 @@ enum Faction { PLAYER, ENEMY, NEUTRAL, ALLY }
 var current_cell: Vector2i
 var current_hp: int
 var has_acted: bool = false
+# Active self-buff state set by skills via SkillExecutor. Ticks down in
+# on_turn_start; cleared when buff_remaining_turns reaches 0.
+var active_defense_bonus: int = 0
+var active_riposte: bool = false
+var buff_remaining_turns: int = 0
 var _health_bar: HealthBar
 
 
@@ -44,7 +49,8 @@ func get_move() -> int:
 
 
 func get_defense() -> int:
-	return unit_data.get_defense() if unit_data else 0
+	var base: int = unit_data.get_defense() if unit_data else 0
+	return base + active_defense_bonus
 
 
 func get_attack() -> int:
@@ -77,3 +83,14 @@ func set_acted(value: bool) -> void:
 	has_acted = value
 	# Desaturate/dim the sprite so it's obvious which units are spent.
 	modulate = Color(0.5, 0.5, 0.5, 1.0) if value else Color.WHITE
+
+
+# Called by TurnController when this unit's initiative slot comes up. Ticks
+# down any active skill buff; clears bonuses when the duration expires.
+func on_turn_start() -> void:
+	if buff_remaining_turns <= 0:
+		return
+	buff_remaining_turns -= 1
+	if buff_remaining_turns == 0:
+		active_defense_bonus = 0
+		active_riposte = false

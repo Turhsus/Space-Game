@@ -18,6 +18,10 @@ layout_mode = 0
 layout_mode = 2
 text = "Attack"
 
+[node name="SkillsButton" type="Button" parent="VBoxContainer" unique_id=1457666230]
+layout_mode = 2
+text = "Skills"
+
 [node name="TalkButton" type="Button" parent="VBoxContainer" unique_id=1457666229]
 layout_mode = 2
 text = "Talk"

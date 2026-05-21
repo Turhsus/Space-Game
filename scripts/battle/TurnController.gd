@@ -25,6 +25,9 @@ var _queue: Array[Unit] = []
 var _round: int = 0
 # Guards _advance against re-entrance from synchronous end_unit_turn calls.
 var _advancing: bool = false
+# Tracks which unit currently holds the front of the queue, so on_turn_start
+# fires exactly once per unit per turn (when it first becomes the front).
+var _current_unit: Unit = null
 
 
 func start_battle() -> void:
@@ -147,6 +150,7 @@ func _begin_round() -> void:
 	_queue = _order.duplicate()
 	for unit in _queue:
 		unit.set_acted(false)
+	_current_unit = null
 	battle.refresh_fog()
 	_print_turn_order()
 	_advance()
@@ -158,6 +162,7 @@ func _advance() -> void:
 	_advancing = true
 	while not battle.game_over and not _queue.is_empty():
 		var next: Unit = _queue[0]
+		_notify_turn_start(next)
 		if next.faction == Unit.Faction.PLAYER:
 			_advancing = false
 			return
@@ -168,6 +173,7 @@ func _advance() -> void:
 		if _queue.is_empty():
 			break
 		next = _queue[0]
+		_notify_turn_start(next)
 		if next.faction == Unit.Faction.PLAYER:
 			_advancing = false
 			return
@@ -181,6 +187,16 @@ func _advance() -> void:
 	_advancing = false
 	if not battle.game_over and _queue.is_empty():
 		_end_round()
+
+
+# Fires the unit's on_turn_start hook exactly once when it first becomes the
+# front of the queue. Buff ticking lives there.
+func _notify_turn_start(unit: Unit) -> void:
+	if unit == _current_unit:
+		return
+	_current_unit = unit
+	if is_instance_valid(unit):
+		unit.on_turn_start()
 
 
 func _take_enemy_turn(enemy: Unit) -> void:

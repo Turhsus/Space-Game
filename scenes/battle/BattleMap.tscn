@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://bh8i7sqedbabv" path="res://scripts/core/GridSystem.gd" id="3_m177x"]
 [ext_resource type="Script" uid="uid://bcx6kiu6av387" path="res://scripts/battle/BattleCamera.gd" id="6_kotrf"]
 [ext_resource type="PackedScene" uid="uid://ck1pu3kp8ci6i" path="res://scenes/ui/ActionMenu.tscn" id="8_w4mff"]
+[ext_resource type="PackedScene" path="res://scenes/ui/SkillMenu.tscn" id="9_skill"]
 [ext_resource type="PackedScene" uid="uid://t2ceecoyf4i2" path="res://scenes/ui/VictoryScreen.tscn" id="10_f01e7"]
 [ext_resource type="PackedScene" uid="uid://bofivlm1kfyts" path="res://scenes/ui/DefeatScreen.tscn" id="11_ftn5d"]
 [ext_resource type="PackedScene" path="res://scenes/ui/GameOverScreen.tscn" id="11_gos"]
@@ -40,6 +41,9 @@ script = ExtResource("6_kotrf")
 [node name="UI" type="CanvasLayer" parent="." unique_id=2145925542]
 
 [node name="ActionMenu" parent="UI" unique_id=274022148 instance=ExtResource("8_w4mff")]
+
+[node name="SkillMenu" parent="UI" instance=ExtResource("9_skill")]
+visible = false
 
 [node name="VictoryScreen" parent="UI" unique_id=273886484 instance=ExtResource("10_f01e7")]
 

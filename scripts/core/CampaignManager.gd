@@ -72,7 +72,52 @@ func recruit_character(data: CharacterData) -> void:
 	if data == null or roster.has(data):
 		return
 	roster.append(data)
-	statuses[data] = CharacterStatus.new()
+	var status := CharacterStatus.new()
+	status.level = data.level
+	statuses[data] = status
+
+
+# Granted on victorious mission for every deployed character. One skill point
+# per level; spent in CharacterRosterScreen to unlock the next class skill.
+func award_level(character: CharacterData) -> void:
+	var status: CharacterStatus = get_status(character)
+	if status == null:
+		return
+	status.level += 1
+	status.skill_points += 1
+
+
+# Returns true if a point was actually spent (a locked skill remained in the
+# tree and the character had a point to burn). Caller refreshes UI on true.
+func spend_skill_point(character: CharacterData) -> bool:
+	var status: CharacterStatus = get_status(character)
+	if status == null or status.skill_points <= 0:
+		return false
+	if character.character_class == null:
+		return false
+	if status.unlocked_skill_count >= character.character_class.skill_tree.size():
+		return false
+	status.skill_points -= 1
+	status.unlocked_skill_count += 1
+	return true
+
+
+# The character's unlocked subset of their class skill tree. Empty if no class
+# is assigned. Used by BattleMap (action menu eligibility) and the roster UI.
+func get_unlocked_skills(character: CharacterData) -> Array[Skill]:
+	var result: Array[Skill] = []
+	if character == null or character.character_class == null:
+		return result
+	var status: CharacterStatus = get_status(character)
+	var count: int = 1
+	if status != null:
+		count = status.unlocked_skill_count
+	var tree: Array[Skill] = character.character_class.skill_tree
+	var limit: int = mini(count, tree.size())
+	for i in limit:
+		if tree[i] != null:
+			result.append(tree[i])
+	return result
 
 
 # Apply the wound state machine for a roster character downed at battle end.

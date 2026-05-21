@@ -17,8 +17,12 @@ const VIGNETTE_SCENE := "res://scenes/ui/VignetteScreen.tscn"
 @onready var mission_popup: NodeMissionPopup = $NodeMissionPopup
 @onready var squad_assignment: SquadAssignmentScreen = $SquadAssignment
 @onready var status_label: Label = $StatusLabel
+@onready var roster_button: Button = $RosterButton
+
+@export var roster_screen_scene: PackedScene
 
 var _pending_destination_node_id: StringName = &""
+var _roster_screen: CharacterRosterScreen = null
 
 
 func _ready() -> void:
@@ -31,7 +35,25 @@ func _ready() -> void:
 	mission_popup.cancelled.connect(_on_popup_cancelled)
 	squad_assignment.launched.connect(_on_squad_launched)
 	squad_assignment.cancelled.connect(_on_squad_cancelled)
+	roster_button.pressed.connect(_on_roster_pressed)
 	_refresh_status_label()
+
+
+func _on_roster_pressed() -> void:
+	if _roster_screen != null and is_instance_valid(_roster_screen):
+		return
+	if roster_screen_scene == null:
+		push_warning("WorldMap.roster_screen_scene is not assigned.")
+		return
+	_roster_screen = roster_screen_scene.instantiate() as CharacterRosterScreen
+	add_child(_roster_screen)
+	_roster_screen.closed.connect(_on_roster_closed)
+
+
+func _on_roster_closed() -> void:
+	if _roster_screen != null and is_instance_valid(_roster_screen):
+		_roster_screen.queue_free()
+	_roster_screen = null
 
 
 func _configure_marker(marker: WorldNodeMarker) -> void:
