@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UnitClass" format=3]
+
+[ext_resource type="Script" path="res://scripts/units/UnitClass.gd" id="1_class"]
+
+[resource]
+script = ExtResource("1_class")
+display_name = "Dummy Enemy"
+hp_boost = 0
+mv_boost = 0
+def_boost = 0
+atk_boost = 0
+vs_boost = 0

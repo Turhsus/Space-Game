@@ -9,6 +9,7 @@ signal died(unit: Unit)
 enum Faction { PLAYER, ENEMY, NEUTRAL, ALLY }
 
 @export var stats: UnitStats
+@export var unit_data: UnitData
 @export var faction: Faction = Faction.PLAYER
 @export var start_cell: Vector2i = Vector2i.ZERO
 
@@ -35,27 +36,27 @@ func _ready() -> void:
 
 
 func get_max_hp() -> int:
-	return 0
+	return unit_data.get_max_hp() if unit_data else 0
 
 
 func get_move() -> int:
-	return 0
+	return unit_data.get_move() if unit_data else 0
 
 
 func get_defense() -> int:
-	return 0
+	return unit_data.get_defense() if unit_data else 0
 
 
 func get_attack() -> int:
-	return 0
+	return unit_data.get_attack() if unit_data else 0
 
 
 func get_vision() -> int:
-	return 0
+	return unit_data.get_vision() if unit_data else 0
 
 
 func get_agility() -> int:
-	return 0
+	return unit_data.get_agility() if unit_data else 0
 
 
 func take_damage(amount: int) -> void:

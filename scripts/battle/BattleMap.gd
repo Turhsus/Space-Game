@@ -80,10 +80,11 @@ func _ready() -> void:
 	action_menu.wait_chosen.connect(_on_wait_chosen)
 	action_menu.undo_chosen.connect(_on_undo_chosen)
 
-	fog_layer = FogLayer.new()
-	fog_layer.name = "FogLayer"
-	add_child(fog_layer)
-	fog_layer.setup(grid)
+	if mission != null and mission.fog_of_war:
+		fog_layer = FogLayer.new()
+		fog_layer.name = "FogLayer"
+		add_child(fog_layer)
+		fog_layer.setup(grid)
 
 	deployment_sidebar.character_picked.connect(_on_deployment_character_picked)
 	deployment_sidebar.start_pressed.connect(_on_deployment_start_pressed)
@@ -204,10 +205,11 @@ func _deploy_enemies() -> void:
 	if mission == null or unit_scene == null:
 		return
 	for placement in mission.enemy_placements:
-		if placement == null or placement.stats == null:
+		if placement == null or placement.unit_data == null:
 			continue
 		var enemy: Unit = unit_scene.instantiate() as Unit
-		enemy.stats = placement.stats
+		enemy.unit_data = placement.unit_data
+		enemy.stats = placement.unit_data.base_stats
 		enemy.faction = Unit.Faction.ENEMY
 		enemy.start_cell = placement.cell
 		units_root.add_child(enemy)
@@ -449,7 +451,7 @@ func _select(unit: Unit) -> void:
 	selected_unit = unit
 	pre_action_cell = unit.current_cell
 	phase = Phase.SELECTED
-	reachable_cells = grid.get_reachable_cells(unit.current_cell, unit.stats.move_range)
+	reachable_cells = grid.get_reachable_cells(unit.current_cell, unit.get_move())
 	_show_highlights(reachable_cells, highlight_scene)
 	unit.set_highlighted(true)
 
@@ -510,6 +512,10 @@ func _on_undo_chosen() -> void:
 
 
 func refresh_fog() -> void:
+	if fog_layer == null:
+		for enemy in units_of_faction(Unit.Faction.ENEMY):
+			enemy.visible = true
+		return
 	var player_units: Array[Unit] = units_of_faction(Unit.Faction.PLAYER)
 	# During deployment, reserve characters exist as children but have no grid
 	# position yet — they sit at world (0,0) and would seed fake vision around
@@ -701,7 +707,9 @@ func _handle_deployment_click(cell: Vector2i) -> void:
 
 # ── Spawning ──────────────────────────────────────────────────────────────────
 
-func spawn_enemy(stats: UnitStats) -> void:
+func spawn_enemy(data: UnitData) -> void:
+	if data == null:
+		return
 	var candidates: Array[Vector2i] = []
 	for y in GridSystem.MAP_HEIGHT:
 		for x in GridSystem.MAP_WIDTH:
@@ -713,7 +721,8 @@ func spawn_enemy(stats: UnitStats) -> void:
 	candidates.shuffle()
 	var cell: Vector2i = candidates[0]
 	var enemy: Unit = unit_scene.instantiate() as Unit
-	enemy.stats = stats
+	enemy.unit_data = data
+	enemy.stats = data.base_stats
 	enemy.faction = Unit.Faction.ENEMY
 	enemy.start_cell = cell
 	units_root.add_child(enemy)

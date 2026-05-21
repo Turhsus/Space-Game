@@ -1,7 +1,7 @@
 extends Resource
 class_name CharacterData
 
-@export var display_name: String = "Soldier"
+@export var display_name: String = ""
 @export var portrait: Texture2D
 @export var base_stats: UnitStats
 @export var character_class: CharacterClass

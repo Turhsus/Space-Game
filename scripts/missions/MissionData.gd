@@ -35,3 +35,5 @@ const DangerLevelScript = preload("res://scripts/missions/DangerLevel.gd")
 # Optional per-mission hook. Subclass MissionBehavior to add turn-event logic
 # without growing this resource with mission-specific fields.
 @export var behavior: MissionBehavior
+
+@export var fog_of_war: bool
