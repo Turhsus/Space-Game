@@ -94,6 +94,12 @@ func on_unit_spawned(unit: Unit) -> void:
 	_print_turn_order()
 
 
+func clear_active_indicators() -> void:
+	for unit in _order:
+		if is_instance_valid(unit):
+			unit.set_active_turn(false)
+
+
 func on_unit_died(unit: Unit) -> void:
 	_queue.erase(unit)
 	_order.erase(unit)
@@ -197,6 +203,17 @@ func _notify_turn_start(unit: Unit) -> void:
 	_current_unit = unit
 	if is_instance_valid(unit):
 		unit.on_turn_start()
+	_refresh_active_indicators()
+
+
+# Shows the blue glowing turn indicator on whichever units may act right now
+# (the front of the queue, or the whole tied player group), and clears it
+# everywhere else. Called whenever the front of the queue changes.
+func _refresh_active_indicators() -> void:
+	var active: Array[Unit] = [] if battle.game_over else active_units()
+	for unit in _order:
+		if is_instance_valid(unit):
+			unit.set_active_turn(unit in active)
 
 
 func _take_enemy_turn(enemy: Unit) -> void:

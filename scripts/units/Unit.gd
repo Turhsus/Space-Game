@@ -23,6 +23,9 @@ var has_acted: bool = false
 # the behavior hooks, the wrapper holds per-application duration.
 var active_statuses: Array[ActiveStatus] = []
 var _health_bar: HealthBar
+# Blue glowing rectangle shown while it's this unit's initiative slot. Created
+# lazily the first time set_active_turn(true) is called.
+var _turn_indicator: TurnIndicator
 
 
 func _ready() -> void:
@@ -87,6 +90,19 @@ func take_damage(amount: int) -> void:
 func set_highlighted(highlighted: bool) -> void:
 	if _health_bar:
 		_health_bar.set_highlighted(highlighted)
+
+
+# Shows/hides the blue glowing turn indicator. Driven by TurnController as the
+# active initiative slot moves between units.
+func set_active_turn(active: bool) -> void:
+	if _turn_indicator == null:
+		if not active:
+			return
+		_turn_indicator = TurnIndicator.new()
+		_turn_indicator.z_index = 100  # above the unit sprite so it's always visible
+		add_child(_turn_indicator)
+	_turn_indicator.visible = active
+	_turn_indicator.set_process(active)
 
 
 func set_acted(value: bool) -> void:

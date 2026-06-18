@@ -296,6 +296,8 @@ func _end_battle(victorious: bool) -> void:
 	if game_over:
 		return
 	game_over = true
+	if turn_controller:
+		turn_controller.clear_active_indicators()
 	if victorious:
 		_commit_recruits()
 		_award_levels()
@@ -534,7 +536,9 @@ func _position_menu_near_unit(menu: Control, unit: Unit) -> void:
 
 func _on_attack_chosen() -> void:
 	phase = Phase.ATTACK_TARGETING
-	_show_highlights(attack_target_cells, attack_highlight_scene)
+	# Paint the whole adjacent reach, but clicks still confirm only on
+	# attack_target_cells (cells with an enemy) — see _handle_attack_target_click.
+	_show_highlights(_adjacent_cells(selected_unit), attack_highlight_scene)
 
 
 func _on_skills_chosen() -> void:
@@ -560,7 +564,10 @@ func _on_skill_chosen(skill: Skill) -> void:
 		_on_skill_cancelled()
 		return
 	phase = Phase.SKILL_TARGETING
-	_show_highlights(_skill_target_cells, attack_highlight_scene)
+	# Paint the full reach (every in-range cell), but clicks still confirm only
+	# on _skill_target_cells — see _handle_skill_target_click.
+	var highlight_cells: Array[Vector2i] = skill.target_strategy.get_highlight_cells(selected_unit, self)
+	_show_highlights(highlight_cells, attack_highlight_scene)
 
 
 func _on_skill_cancelled() -> void:
@@ -844,15 +851,23 @@ func spawn_enemy(data: UnitData) -> void:
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-func _adjacent_enemy_cells(unit: Unit) -> Array[Vector2i]:
+# Every in-bounds 4-neighbour cell, regardless of occupant. Used to paint the
+# attack overlay across the whole reach during ATTACK_TARGETING.
+func _adjacent_cells(unit: Unit) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	var offsets: Array[Vector2i] = [
 		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
 	]
 	for offset in offsets:
 		var neighbor: Vector2i = unit.current_cell + offset
-		if not grid.is_in_bounds(neighbor):
-			continue
+		if grid.is_in_bounds(neighbor):
+			cells.append(neighbor)
+	return cells
+
+
+func _adjacent_enemy_cells(unit: Unit) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for neighbor in _adjacent_cells(unit):
 		var occupant: Unit = grid.get_unit_at(neighbor) as Unit
 		if occupant and occupant.faction != unit.faction:
 			cells.append(neighbor)

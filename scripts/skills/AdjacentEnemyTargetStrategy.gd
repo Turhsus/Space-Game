@@ -10,12 +10,19 @@ const _OFFSETS: Array[Vector2i] = [
 
 func get_valid_target_cells(user: Unit, battle_map: BattleMap) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	for offset in _OFFSETS:
-		var cell: Vector2i = user.current_cell + offset
-		if not battle_map.grid.is_in_bounds(cell):
-			continue
+	for cell in get_highlight_cells(user, battle_map):
 		var occupant: Unit = battle_map.grid.get_unit_at(cell) as Unit
 		if occupant != null and occupant.faction != user.faction:
+			cells.append(cell)
+	return cells
+
+
+# Whole reach: every in-bounds neighbour, regardless of occupant.
+func get_highlight_cells(user: Unit, battle_map: BattleMap) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for offset in _OFFSETS:
+		var cell: Vector2i = user.current_cell + offset
+		if battle_map.grid.is_in_bounds(cell):
 			cells.append(cell)
 	return cells
 
