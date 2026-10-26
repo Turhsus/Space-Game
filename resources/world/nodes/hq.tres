@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c7ksil4h21m0x" path="res://scripts/campaign/WorldNode.gd" id="1"]
 [ext_resource type="Script" uid="uid://ctj0j6wbnhs2p" path="res://scripts/missions/MissionData.gd" id="1_f0som"]
-[ext_resource type="Resource" uid="uid://itj4hwvhcl5r" path="res://resources/missions/dummy_mission.tres" id="2_dud35"]
+[ext_resource type="Resource" path="res://resources/missions/first_mission.tres" id="2_dud35"]
 [ext_resource type="Script" uid="uid://bvtajmsh075sc" path="res://scripts/campaign/MissionPool.gd" id="3_0vnfa"]
 
 [sub_resource type="Resource" id="Resource_5wrbl"]

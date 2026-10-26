@@ -87,6 +87,16 @@ func take_damage(amount: int) -> void:
 		died.emit(self)
 
 
+# Debug-only HP write. Unlike take_damage this never emits died, so setting a
+# unit to 1 HP can't kill it mid-frame; it clamps to [1, max] instead.
+func debug_set_hp(value: int) -> void:
+	if not DebugMode.enabled:
+		return
+	current_hp = clampi(value, 1, maxi(1, get_max_hp()))
+	if _health_bar:
+		_health_bar.set_health(current_hp, get_max_hp())
+
+
 func set_highlighted(highlighted: bool) -> void:
 	if _health_bar:
 		_health_bar.set_highlighted(highlighted)

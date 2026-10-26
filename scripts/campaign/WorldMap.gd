@@ -37,6 +37,7 @@ func _ready() -> void:
 	squad_assignment.cancelled.connect(_on_squad_cancelled)
 	roster_button.pressed.connect(_on_roster_pressed)
 	_refresh_status_label()
+	DebugOverlay.attach_world_map(self)
 
 
 func _on_roster_pressed() -> void:
@@ -58,6 +59,13 @@ func _on_roster_closed() -> void:
 
 func _configure_marker(marker: WorldNodeMarker) -> void:
 	marker.node_pressed.connect(_on_node_pressed)
+	_refresh_marker(marker)
+
+
+# Label + enabled state for one marker. Split out from _configure_marker so it
+# can be re-run (by debug_refresh) without reconnecting the pressed signal.
+func _refresh_marker(marker: WorldNodeMarker) -> void:
+	marker.disabled = false
 	if graph == null:
 		return
 	var world_node: WorldNode = graph.get_node(marker.node_id)
@@ -68,7 +76,7 @@ func _configure_marker(marker: WorldNodeMarker) -> void:
 	if world_node.missions == null or world_node.missions.missions.is_empty():
 		marker.disabled = true
 		return
-	if CampaignManager.state != null and CampaignManager.state.is_node_locked(world_node.id):
+	if _is_locked(world_node.id):
 		marker.disabled = true
 		marker.text = "%s (LOCKED)" % world_node.display_name
 		return
@@ -83,7 +91,7 @@ func _on_node_pressed(node_id: StringName) -> void:
 	if world_node == null or world_node.missions == null \
 			or world_node.missions.missions.is_empty():
 		return
-	if CampaignManager.state != null and CampaignManager.state.is_node_locked(node_id):
+	if _is_locked(node_id):
 		return
 	if not _is_reachable(node_id):
 		return
@@ -95,12 +103,22 @@ func _on_node_pressed(node_id: StringName) -> void:
 # or directly connected to it by an edge. Multi-hop travel is not modeled — the
 # player must move one edge at a time so intermediate nodes can't be skipped.
 func _is_reachable(destination_id: StringName) -> bool:
+	if DebugMode.is_ignoring_reachability():
+		return true
 	if CampaignManager.state == null:
 		return true
 	var origin_id: StringName = CampaignManager.state.squad_location
 	if origin_id == &"" or origin_id == destination_id:
 		return true
 	return graph != null and graph.get_edge(origin_id, destination_id) != null
+
+
+# A node is locked if a LOW-danger mission there was failed. The debug toggle
+# makes every node read as unlocked without clearing the recorded locks.
+func _is_locked(node_id: StringName) -> bool:
+	if DebugMode.is_ignoring_node_locks():
+		return false
+	return CampaignManager.state != null and CampaignManager.state.is_node_locked(node_id)
 
 
 func _on_mission_picked(mission: MissionData) -> void:
@@ -156,3 +174,12 @@ func _refresh_status_label() -> void:
 
 func _on_back_pressed() -> void:
 	get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+
+
+# Called by DebugOverlay after a cheat that changes campaign state (healing,
+# reviving, unlocking nodes, setting the day) so the map reflects it at once.
+func debug_refresh() -> void:
+	for marker in markers_root.get_children():
+		if marker is WorldNodeMarker:
+			_refresh_marker(marker)
+	_refresh_status_label()

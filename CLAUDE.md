@@ -9,6 +9,9 @@ scripts/
   core/
     GridSystem.gd          — tile queries, BFS reachability, A* pathfinding; child of BattleMap
     CampaignManager.gd     — persistent squad roster held in memory across battles
+  debug/
+    DebugMode.gd           — autoload: cheat switches, gated on OS.is_debug_build()
+    DebugOverlay.gd        — F1 cheat panel (built in code); world-map and battle flavours
   campaign/
     WorldNode.gd           — Resource: id, display_name, missions (MissionPool), is_hq
     WorldEdge.gd           — Resource: from_id, to_id, travel_days
@@ -43,6 +46,7 @@ scripts/
   ui/
     ActionMenu.gd          — in-battle action popup (Move, Attack, Wait, etc.)
     MainMenu.gd            — title screen
+    DebugMenu.gd           — debug-only level jump: any mission + any squad + day/location
     VictoryScreen.gd       — end-of-battle victory overlay
     DefeatScreen.gd        — end-of-battle defeat overlay
     world_map/
@@ -63,6 +67,7 @@ scenes/
   ui/
     ActionMenu.tscn        — in-battle action popup
     MainMenu.tscn          — title screen
+    DebugMenu.tscn         — debug-only level jump screen (assign a WorldGraph to `graph`)
     VictoryScreen.tscn     — victory overlay
     DefeatScreen.tscn      — defeat overlay
     world_map/
@@ -96,6 +101,11 @@ resources/
 - Resources (`.tres`) are authored in the Godot inspector; never hardcode stats or map data in scripts.
 - AI subclasses live in `scripts/battle/`; Objective subclasses live in `scripts/missions/`.
 - Scene signals flow upward; no global singletons.
+- Debug cheats are read through `DebugMode.is_*()` helpers, never by testing a
+  toggle directly — the helpers fold in the `OS.is_debug_build()` gate. Debug-only
+  entry points on gameplay classes are named `debug_*` and bail out when
+  `DebugMode.enabled` is false. `DebugOverlay` deliberately keeps its host
+  references untyped to avoid a class load cycle with BattleMap/WorldMap.
 
 ## Design docs
 

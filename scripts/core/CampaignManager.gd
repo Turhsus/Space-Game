@@ -115,6 +115,8 @@ func get_unlocked_skills(character: CharacterData) -> Array[Skill]:
 	if status != null:
 		count = status.unlocked_skill_count
 	var tree: Array[Skill] = character.character_class.skill_tree
+	if DebugMode.is_unlocking_all_skills():
+		count = tree.size()
 	var limit: int = mini(count, tree.size())
 	for i in limit:
 		if tree[i] != null:

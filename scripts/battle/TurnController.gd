@@ -217,6 +217,8 @@ func _refresh_active_indicators() -> void:
 
 
 func _take_enemy_turn(enemy: Unit) -> void:
+	if DebugMode.is_skipping_enemy_turns():
+		return
 	var ai: AIBehavior = enemy.stats.ai_behavior if enemy.stats else null
 	if ai:
 		ai.take_turn(enemy, battle)
@@ -228,6 +230,40 @@ func _end_round() -> void:
 	if battle.game_over:
 		return
 	_begin_round()
+
+
+# ── Debug hooks ───────────────────────────────────────────────────────────────
+
+# Moves a living unit to the front of this round's queue and clears its acted
+# flag, so it can be played out of order. If the queue is mid-advance (an enemy
+# turn is awaiting its timer) the loop picks the unit up on its next pass.
+func debug_force_turn(unit: Unit) -> void:
+	if not DebugMode.enabled or unit == null or not _order.has(unit):
+		return
+	_queue.erase(unit)
+	_queue.insert(0, unit)
+	unit.set_acted(false)
+	# Force _notify_turn_start to fire for the new front even if this unit was
+	# the last one notified.
+	_current_unit = null
+	_advance()
+
+
+# Puts every spent player unit back into this round's queue, in initiative
+# order, so the squad can act again without ending the round.
+func debug_reactivate_players() -> void:
+	if not DebugMode.enabled:
+		return
+	for unit in _order:
+		if not is_instance_valid(unit):
+			continue
+		if unit.faction != Unit.Faction.PLAYER or _queue.has(unit):
+			continue
+		unit.set_acted(false)
+		_queue.insert(_sorted_position(_queue, unit), unit)
+	_current_unit = null
+	_refresh_active_indicators()
+	_advance()
 
 
 func _print_turn_order() -> void:

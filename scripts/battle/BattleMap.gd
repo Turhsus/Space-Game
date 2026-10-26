@@ -99,6 +99,8 @@ func _ready() -> void:
 	deployment_sidebar.character_picked.connect(_on_deployment_character_picked)
 	deployment_sidebar.start_pressed.connect(_on_deployment_start_pressed)
 
+	DebugOverlay.attach_battle(self)
+
 	if _has_deployment_choice():
 		_begin_deployment()
 		refresh_fog()
@@ -292,6 +294,15 @@ func _check_defeat() -> void:
 	_end_battle(false)
 
 
+# Debug hook: ends the battle right now through the normal end-of-battle path
+# (recruits, levels, wound resolution, and the matching end screen), so the
+# cheat exercises the real code rather than bypassing it.
+func debug_end_battle(victorious: bool) -> void:
+	if not DebugMode.enabled:
+		return
+	_end_battle(victorious)
+
+
 func _end_battle(victorious: bool) -> void:
 	if game_over:
 		return
@@ -337,6 +348,8 @@ func _resolve_defeat() -> void:
 
 
 func _resolve_wounds() -> void:
+	if DebugMode.is_suppressing_wounds():
+		return
 	for character in _deployed_characters:
 		if not _has_living_unit_for(character):
 			CampaignManager.resolve_downed(character)
@@ -628,6 +641,9 @@ func _on_undo_chosen() -> void:
 
 
 func refresh_fog() -> void:
+	if DebugMode.is_revealing_fog():
+		_reveal_all_fog()
+		return
 	if fog_layer == null:
 		for enemy in units_of_faction(Unit.Faction.ENEMY):
 			enemy.visible = true
@@ -649,6 +665,20 @@ func refresh_fog() -> void:
 		visible_set[cell] = true
 	for enemy in units_of_faction(Unit.Faction.ENEMY):
 		enemy.visible = visible_set.has(enemy.current_cell)
+
+
+# Debug hook: clears the fog overlay and unhides every enemy, regardless of
+# player vision. Toggling the cheat back off and calling refresh_fog again
+# restores normal vision.
+func _reveal_all_fog() -> void:
+	if fog_layer != null:
+		var all_cells: Array[Vector2i] = []
+		for y in GridSystem.MAP_HEIGHT:
+			for x in GridSystem.MAP_WIDTH:
+				all_cells.append(Vector2i(x, y))
+		fog_layer.refresh(all_cells)
+	for enemy in units_of_faction(Unit.Faction.ENEMY):
+		enemy.visible = true
 
 
 func _finish_unit_action(unit: Unit) -> void:
