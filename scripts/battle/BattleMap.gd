@@ -5,6 +5,7 @@ const CharacterScript = preload("res://scripts/units/Character.gd")
 const CharacterStatusScript = preload("res://scripts/characters/CharacterStatus.gd")
 const DangerLevelScript = preload("res://scripts/missions/DangerLevel.gd")
 const DeploymentSidebarScript = preload("res://scripts/ui/DeploymentSidebar.gd")
+const ReachExitObjectiveScript = preload("res://scripts/missions/ReachExitObjective.gd")
 
 @onready var grid: GridSystem = $GridSystem
 @onready var units_root: Node2D = $Units
@@ -21,6 +22,7 @@ const DeploymentSidebarScript = preload("res://scripts/ui/DeploymentSidebar.gd")
 @export var highlight_scene: PackedScene
 @export var attack_highlight_scene: PackedScene
 @export var deployment_highlight_scene: PackedScene
+@export var exit_highlight_scene: PackedScene
 @export var unit_scene: PackedScene
 @export var character_scene: PackedScene
 @export var mission: MissionData
@@ -29,6 +31,7 @@ const DeploymentSidebarScript = preload("res://scripts/ui/DeploymentSidebar.gd")
 @export var move_ap_cost: int = 1
 @export var attack_ap_cost: int = 1
 @export var talk_ap_cost: int = 1
+@export var exit_ap_cost: int = 1
 
 enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING, SKILL_PICKING, SKILL_TARGETING, DEPLOYMENT }
 
@@ -57,6 +60,10 @@ var _deployed_characters: Array[CharacterData] = []
 # Recruitable NPCs whose Talk action was taken this battle. Each survivor is
 # added to CampaignManager.roster on victory in _end_battle.
 var _recruited_characters: Array[CharacterData] = []
+# Characters that left the map through an exit cell (ReachExitObjective).
+# They count as surviving for wounds, recruits and the main-character check.
+var _exited_characters: Array[CharacterData] = []
+var _exited_count: int = 0
 
 # ── DEPLOYMENT phase state ────────────────────────────────────────────────────
 # deployment_zone: cells the player may place units into (mirrors
@@ -80,6 +87,7 @@ func _ready() -> void:
 	add_child(turn_controller)
 
 	_load_terrain()
+	_show_exit_markers()
 
 	for child in units_root.get_children():
 		if child is Unit:
@@ -90,11 +98,12 @@ func _ready() -> void:
 	_deploy_enemies()
 	_deploy_npcs()
 
-	action_menu.set_costs(move_ap_cost, attack_ap_cost, talk_ap_cost)
+	action_menu.set_costs(move_ap_cost, attack_ap_cost, talk_ap_cost, exit_ap_cost)
 	action_menu.move_chosen.connect(_on_move_chosen)
 	action_menu.attack_chosen.connect(_on_attack_chosen)
 	action_menu.skills_chosen.connect(_on_skills_chosen)
 	action_menu.talk_chosen.connect(_on_talk_chosen)
+	action_menu.exit_chosen.connect(_on_exit_chosen)
 	action_menu.end_turn_chosen.connect(_on_end_turn_chosen)
 	skill_menu.skill_chosen.connect(_on_skill_chosen)
 	skill_menu.cancelled.connect(_on_skill_cancelled)
@@ -258,7 +267,7 @@ func _deploy_npcs() -> void:
 
 func _on_unit_died(unit: Unit) -> void:
 	if turn_controller:
-		turn_controller.on_unit_died(unit)
+		turn_controller.on_unit_removed(unit)
 	grid.remove_unit(unit)
 	if unit.stats and unit.stats.death_sound:
 		death_sound.stream = unit.stats.death_sound
@@ -266,8 +275,10 @@ func _on_unit_died(unit: Unit) -> void:
 	if unit == selected_unit:
 		_deselect()
 	unit.queue_free()
-	_check_victory()
+	# Defeat first: the main character going down fails the mission even if
+	# the same death would also satisfy the objective.
 	_check_defeat()
+	_check_victory()
 
 
 func _check_victory() -> void:
@@ -294,6 +305,9 @@ func _check_defeat() -> void:
 	var main: CharacterData = CampaignManager.get_main_character()
 	if main and not _has_living_unit_for(main):
 		_end_battle(false)
+		return
+	# Anyone who got out through an exit means the squad wasn't wiped out.
+	if _exited_count > 0:
 		return
 	# A unit that just queue_free'd is still a child until end of frame —
 	# is_queued_for_deletion() filters it out so we count only living players.
@@ -375,7 +389,10 @@ func _award_levels() -> void:
 		CampaignManager.award_level(character)
 
 
+# Exited characters count as living — they left the map unharmed.
 func _has_living_unit_for(character: CharacterData) -> bool:
+	if _exited_characters.has(character):
+		return true
 	for unit in units_of_faction(Unit.Faction.PLAYER):
 		if unit is CharacterScript and unit.character_data == character and not unit.is_queued_for_deletion():
 			return true
@@ -572,6 +589,7 @@ func _enter_action_phase() -> void:
 	phase = Phase.AWAITING_ACTION
 	attack_target_cells = _adjacent_enemy_cells(selected_unit)
 	var can_talk: bool = _adjacent_recruitable_npc(selected_unit) != null
+	var can_exit: bool = _exit_cells().has(selected_unit.current_cell)
 	_available_skills = _skills_for(selected_unit)
 	_position_menu_near_unit(action_menu, selected_unit)
 	action_menu.show_menu(
@@ -580,6 +598,7 @@ func _enter_action_phase() -> void:
 		not attack_target_cells.is_empty(),
 		can_talk,
 		not _available_skills.is_empty(),
+		can_exit,
 	)
 
 
@@ -680,6 +699,39 @@ func _on_talk_chosen() -> void:
 	if not _recruited_characters.has(npc.character_data):
 		_recruited_characters.append(npc.character_data)
 	_after_ap_spent(unit)
+
+
+func _on_exit_chosen() -> void:
+	if not _exit_cells().has(selected_unit.current_cell):
+		# Defensive: action menu shouldn't have shown Exit off an exit cell.
+		_enter_action_phase()
+		return
+	var unit: Unit = _spend_selected_ap(exit_ap_cost)
+	_exit_unit(unit)
+
+
+# Takes a unit off the map without killing it: it leaves the grid and the turn
+# order, can't be hurt again, and counts as surviving at end-of-battle.
+func _exit_unit(unit: Unit) -> void:
+	_deselect()
+	grid.remove_unit(unit)
+	turn_controller.on_unit_removed(unit)
+	unit.set_active_turn(false)
+	_exited_count += 1
+	if unit is CharacterScript and (unit as CharacterScript).character_data != null:
+		_exited_characters.append((unit as CharacterScript).character_data)
+	unit.queue_free()
+	_check_victory()
+	_check_defeat()
+	if game_over:
+		return
+	# The unit is already off the queue; this just advances to whoever is next.
+	turn_controller.end_unit_turn(unit)
+	refresh_fog()
+
+
+func exited_unit_count() -> int:
+	return _exited_count
 
 
 func _on_end_turn_chosen() -> void:
@@ -945,6 +997,25 @@ func spawn_enemy(data: UnitData) -> void:
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+
+# Exit cells come from the mission's objective; empty unless it's a
+# ReachExitObjective.
+func _exit_cells() -> Array[Vector2i]:
+	if mission != null and mission.objective is ReachExitObjectiveScript:
+		return mission.objective.exit_cells
+	return []
+
+
+# Persistent markers on every exit cell. Parented under TerrainOverlay rather
+# than Highlights, which is wiped whenever a targeting overlay is cleared.
+func _show_exit_markers() -> void:
+	if exit_highlight_scene == null:
+		return
+	for cell in _exit_cells():
+		var marker: Node2D = exit_highlight_scene.instantiate()
+		terrain_overlay.add_child(marker)
+		marker.position = grid.cell_to_world(cell)
+
 
 # Every in-bounds 4-neighbour cell, regardless of occupant. Used to paint the
 # attack overlay across the whole reach during ATTACK_TARGETING.

@@ -34,6 +34,7 @@ scripts/
     MissionData.gd         — Resource authoring data for one mission (unit placement, objective)
     Objective.gd           — base class for win conditions; subclass and override is_satisfied()
     DefeatAllEnemiesObjective.gd — concrete objective: win when all enemies are dead
+    ReachExitObjective.gd  — concrete objective: exit_cells; units on one may Exit (1 AP, leaves map unharmed); win when every player unit has exited
     EnemyPlacement.gd      — Resource describing where enemies spawn in a mission
   units/
     Unit.gd                — single unit on the map; faction = PLAYER/ENEMY/NEUTRAL/ALLY
@@ -44,7 +45,7 @@ scripts/
     CharacterData.gd       — persistent character identity (name, portrait, base stats, class, unique ability)
     HealthBar.gd           — UI bar displayed above a unit
   ui/
-    ActionMenu.gd          — in-battle action popup (AP readout; Move, Attack, Skills, Talk, End Turn — costs set by BattleMap exports)
+    ActionMenu.gd          — in-battle action popup (AP readout; Move, Attack, Skills, Talk, Exit, End Turn — costs set by BattleMap exports)
     MainMenu.gd            — title screen
     DebugMenu.gd           — debug-only level jump: any mission + any squad + day/location
     VictoryScreen.gd       — end-of-battle victory overlay
@@ -59,6 +60,7 @@ scenes/
     CellHighlight.tscn     — blue movement-range overlay tile
     AttackHighlight.tscn   — red attack-range overlay tile
     WallTile.tscn          — impassable wall tile visual
+    ExitHighlight.tscn     — cyan marker drawn on ReachExitObjective exit cells
   units/                   — (empty; author unit prefab scenes here, e.g. Unit.tscn, Character.tscn, Enemy.tscn)
   missions/                — (empty; author terrain scenes here, each with TerrainLayer + ObjectsLayer)
   campaign/

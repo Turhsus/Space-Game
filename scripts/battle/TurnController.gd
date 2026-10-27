@@ -105,7 +105,8 @@ func clear_active_indicators() -> void:
 			unit.set_active_turn(false)
 
 
-func on_unit_died(unit: Unit) -> void:
+# Drops a unit that has left the battle for good (died or exited the map).
+func on_unit_removed(unit: Unit) -> void:
 	_queue.erase(unit)
 	_order.erase(unit)
 	_initiative.erase(unit)

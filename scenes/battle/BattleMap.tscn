@@ -15,12 +15,14 @@
 [ext_resource type="PackedScene" uid="uid://dconywytwk5pr" path="res://scenes/units/Enemy.tscn" id="14_enemy"]
 [ext_resource type="PackedScene" path="res://scenes/battle/DeploymentHighlight.tscn" id="15_dephl"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DeploymentSidebar.tscn" id="16_depsb"]
+[ext_resource type="PackedScene" path="res://scenes/battle/ExitHighlight.tscn" id="17_exithl"]
 
 [node name="BattleMap" type="Node2D" unique_id=969101545]
 script = ExtResource("1_lj7vy")
 highlight_scene = ExtResource("2_f2vqd")
 attack_highlight_scene = ExtResource("3_jsvqs")
 deployment_highlight_scene = ExtResource("15_dephl")
+exit_highlight_scene = ExtResource("17_exithl")
 unit_scene = ExtResource("14_enemy")
 character_scene = ExtResource("13_char")
 
