@@ -67,5 +67,5 @@ func _finish() -> void:
 	var next: String = CampaignManager.next_scene_after_vignette
 	CampaignManager.next_scene_after_vignette = ""
 	if next.is_empty():
-		next = "res://scenes/campaign/WorldMap.tscn"
+		next = "res://scenes/campaign/MissionSelect.tscn"
 	get_tree().change_scene_to_file(next)

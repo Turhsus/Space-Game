@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="MissionSequence" format=3]
+
+[ext_resource type="Script" path="res://scripts/campaign/MissionSequence.gd" id="1_seq"]
+[ext_resource type="Script" uid="uid://ctj0j6wbnhs2p" path="res://scripts/missions/MissionData.gd" id="2_mission"]
+[ext_resource type="Resource" uid="uid://d0ilark3c77pv" path="res://resources/missions/first_mission.tres" id="3_first"]
+
+[resource]
+script = ExtResource("1_seq")
+missions = Array[ExtResource("2_mission")]([ExtResource("3_first")])

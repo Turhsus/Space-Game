@@ -335,6 +335,7 @@ func _end_battle(victorious: bool) -> void:
 	if victorious:
 		_commit_recruits()
 		_award_levels()
+		CampaignManager.sequence_index += 1
 	_resolve_wounds()
 	# An empty roster after wound resolution is terminal regardless of the
 	# mission outcome or its danger level — there is no squad to deploy next.

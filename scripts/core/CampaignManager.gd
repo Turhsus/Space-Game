@@ -35,6 +35,10 @@ var next_assignment: SquadAssignment = null
 # changing scene; consumed by BattleMap._ready.
 var next_mission: MissionData = null
 
+# Position in MissionSelect's linear MissionSequence. Advanced by BattleMap on
+# victory; a defeat leaves it in place so the mission is retried.
+var sequence_index: int = 0
+
 # Vignette routing. Set the vignette to play and the scene to go to when it
 # finishes, then change scene to VignetteScreen. VignetteScreen clears both.
 var pending_vignette: VignetteData = null
@@ -161,6 +165,7 @@ func reset_campaign() -> void:
 	state = null
 	next_assignment = null
 	next_mission = null
+	sequence_index = 0
 	pending_vignette = null
 	next_scene_after_vignette = ""
 	_load_starting_roster()

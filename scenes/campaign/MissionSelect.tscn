@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/campaign/MissionSelect.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/campaign/SquadAssignment.tscn" id="2"]
+[ext_resource type="Resource" path="res://resources/missions/main_sequence.tres" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/world_map/CharacterRosterScreen.tscn" id="4"]
+
+[node name="MissionSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+sequence = ExtResource("3")
+roster_screen_scene = ExtResource("4")
+
+[node name="ColorRect" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.08, 0.15, 1)
+
+[node name="StatusLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 40.0
+offset_bottom = 100.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 36
+text = "Mission 1 of 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SquadAssignment" parent="." instance=ExtResource("2")]
+visible = false
+layout_mode = 1
+
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -80.0
+offset_right = 200.0
+offset_bottom = -30.0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 24
+text = "Back"
+
+[node name="RosterButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -80.0
+offset_right = -40.0
+offset_bottom = -30.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 24
+text = "Roster"
+
+[connection signal="pressed" from="BackButton" to="." method="_on_back_pressed"]

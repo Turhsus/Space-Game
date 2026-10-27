@@ -21,6 +21,8 @@ scripts/
     SquadAssignment.gd     — Resource: characters + destination_node_id for the next deployment
     WorldMap.gd            — post-MainMenu screen; opens NodeMissionPopup → SquadAssignmentScreen, then launches the mission
     SquadAssignmentScreen.gd — popup that picks roster characters, shows travel days, confirms deploy
+    MissionSequence.gd     — Resource: ordered Array[MissionData] for the linear campaign
+    MissionSelect.gd       — Start-game hub (stands in for WorldMap, currently disconnected): squad select for the current sequence mission
   battle/
     BattleMap.gd           — root battle scene; deploys units, drives game loop
     TurnController.gd      — initiative-based per-unit turn order (agility + 1d4); refills AP each round; rounds end when every unit has acted
@@ -65,7 +67,8 @@ scenes/
   missions/                — (empty; author terrain scenes here, each with TerrainLayer + ObjectsLayer)
   campaign/
     WorldMap.tscn          — post-MainMenu world map screen; assign a WorldGraph + WorldNodeMarker children to populate
-    SquadAssignment.tscn   — popup instanced into WorldMap; picks squad + shows travel days
+    SquadAssignment.tscn   — popup instanced into WorldMap/MissionSelect; picks squad + shows travel days
+    MissionSelect.tscn     — linear-campaign hub; assign a MissionSequence to `sequence`
   ui/
     ActionMenu.tscn        — in-battle action popup
     MainMenu.tscn          — title screen
@@ -78,7 +81,8 @@ scenes/
 
 resources/
   world/                   — (empty; author WorldGraph + WorldNode .tres here)
-  missions/                — (empty; author MissionData, MissionPool, and vignette .tres here)
+  missions/                — author MissionData, MissionPool, and vignette .tres here
+    main_sequence.tres     — MissionSequence: linear mission order played from Start Game
   units/                   — (empty; author UnitStats archetypes here)
   characters/              — (empty; author CharacterData here)
   tiles/
