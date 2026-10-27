@@ -25,7 +25,7 @@ func get_stat(stat: Stat) -> int:
 @export_group("Combat")
 # Action points refilled at the start of every round. Moving, attacking,
 # talking, and skills all spend from this pool; unspent AP is lost.
-@export var max_action_points: int = 4
+@export var max_action_points: int = 3
 
 @export_group("Visuals")
 @export var texture: Texture2D
