@@ -335,10 +335,13 @@ func _end_battle(victorious: bool) -> void:
 
 # On a victorious end-of-battle, add every recruited character whose unit is
 # still alive to the persistent roster. Recruits downed during the same battle
-# are simply not added.
+# are simply not added. The mission's victory_unlocks join unconditionally.
 func _commit_recruits() -> void:
 	for character in _recruited_characters:
 		if _has_living_unit_for(character):
+			CampaignManager.recruit_character(character)
+	if mission != null:
+		for character in mission.victory_unlocks:
 			CampaignManager.recruit_character(character)
 
 
@@ -405,7 +408,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.button_index == MOUSE_BUTTON_RIGHT:
 		match phase:
-			Phase.SELECTED, Phase.AWAITING_ACTION:
+			Phase.SELECTED:
+				_cancel_move_targeting()
+			Phase.AWAITING_ACTION:
 				# The unit keeps whatever AP it has left and stays in the turn
 				# queue, so the player can switch to another tied unit.
 				_deselect()
@@ -460,17 +465,19 @@ func _handle_idle_click(cell: Vector2i) -> void:
 
 func _handle_selected_click(cell: Vector2i) -> void:
 	var unit_at_cell: Unit = grid.get_unit_at(cell) as Unit
-	if unit_at_cell == selected_unit:
-		# Click own cell — skip moving (no AP spent), open the action menu.
-		_clear_highlights()
-		_enter_action_phase()
-	elif unit_at_cell and _can_select(unit_at_cell):
+	if unit_at_cell and unit_at_cell != selected_unit and _can_select(unit_at_cell):
 		_deselect()
 		_select(unit_at_cell)
 	elif cell in reachable_cells:
 		_move_selected_to(cell)
 	else:
-		_deselect()
+		_cancel_move_targeting()
+
+
+func _cancel_move_targeting() -> void:
+	# Returns to the action menu without spending AP.
+	_clear_highlights()
+	_enter_action_phase()
 
 
 func _can_select(unit: Unit) -> bool:
@@ -533,14 +540,12 @@ func _after_ap_spent(unit: Unit) -> void:
 func _select(unit: Unit) -> void:
 	selected_unit = unit
 	unit.set_highlighted(true)
-	if unit.can_afford(move_ap_cost):
-		_begin_move_targeting()
-	else:
-		_enter_action_phase()
+	_enter_action_phase()
 
 
-# Shows the move range. Clicking a blue cell spends move_ap_cost; clicking the
-# unit itself opens the action menu for free.
+# Shows the move range (entered via the Move button). Clicking a blue cell
+# spends move_ap_cost; clicking anywhere else, or right-clicking, cancels
+# back to the action menu for free.
 func _begin_move_targeting() -> void:
 	phase = Phase.SELECTED
 	reachable_cells = grid.get_reachable_cells(selected_unit.current_cell, selected_unit.get_move())

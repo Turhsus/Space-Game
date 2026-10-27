@@ -14,6 +14,9 @@ const DangerLevelScript = preload("res://scripts/missions/DangerLevel.gd")
 @export var enemy_placements: Array[EnemyPlacement] = []
 # Recruitable NPCs spawned on the map. Empty for non-recruit missions.
 @export var npc_placements: Array[NpcPlacement] = []
+# Characters added to the roster when this mission is won. Unlike
+# npc_placements, these never appear on the map.
+@export var victory_unlocks: Array[CharacterData] = []
 @export var objective: Objective
 
 # Failure severity. LOW: a defeat locks the host node from further missions

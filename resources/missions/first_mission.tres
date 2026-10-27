@@ -6,6 +6,9 @@
 [ext_resource type="Script" uid="uid://d4kf5wbhsg3i3" path="res://scripts/missions/NpcPlacement.gd" id="3_sgcpr"]
 [ext_resource type="PackedScene" uid="uid://c3wbpv7lwcfa6" path="res://scenes/missions/first_mission_terrain.tscn" id="4_terrain"]
 [ext_resource type="Resource" uid="uid://cqyken6k8su0v" path="res://resources/units/dummy_enemy.tres" id="5_enemy"]
+[ext_resource type="Resource" uid="uid://dx2aoq6pgwqcd" path="res://resources/characters/vahant.tres" id="6_vahant"]
+[ext_resource type="Resource" uid="uid://b8no3mu8dr4x" path="res://resources/characters/leigh.tres" id="7_leigh"]
+[ext_resource type="Script" uid="uid://d3bx6kg7db34x" path="res://scripts/units/CharacterData.gd" id="8_chardata"]
 
 [sub_resource type="Resource" id="Resource_enemy0"]
 script = ExtResource("2_placement")
@@ -24,6 +27,7 @@ display_name = "First Mission"
 description = "Hand-painted 13x12 map. The squad deploys in the north-west pocket; three enemies hold the eastern corridor. A wall spur and a water channel split the middle, so the approach is either the open northern row or the southern strip."
 player_start_cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, 1)])
 enemy_placements = Array[ExtResource("2_placement")]([SubResource("Resource_enemy0")])
+victory_unlocks = Array[ExtResource("8_chardata")]([ExtResource("6_vahant"), ExtResource("7_leigh")])
 objective = SubResource("Resource_objective")
 terrain_scene = ExtResource("4_terrain")
 metadata/_custom_type_script = "uid://ctj0j6wbnhs2p"

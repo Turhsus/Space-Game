@@ -6,10 +6,9 @@ extends Node
 const DEFAULT_WOUND_RECOVERY_DAYS: int = 3
 
 # Characters that exist in the roster before the player has played a battle.
+# Everyone else joins via MissionData.victory_unlocks or in-battle recruiting.
 const STARTING_ROSTER_PATHS: Array[String] = [
 	"res://resources/characters/sigarus.tres",
-	"res://resources/characters/vahant.tres",
-	"res://resources/characters/leigh.tres",
 ]
 
 # Reason a character left the active roster. Extend as additional departure
