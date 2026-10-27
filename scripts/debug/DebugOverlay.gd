@@ -126,6 +126,7 @@ func _build_battle_rows() -> void:
 	_add_button("Instant WIN", _on_instant_win_pressed)
 	_add_button("Instant LOSE", _on_instant_lose_pressed)
 	_add_button("Re-activate spent player units", _on_reactivate_pressed)
+	_add_button("Undo selected unit's last move", _on_undo_move_pressed)
 
 	_add_heading("Units")
 	_unit_picker = OptionButton.new()
@@ -200,6 +201,11 @@ func _on_reactivate_pressed() -> void:
 	if battle != null and battle.turn_controller != null:
 		battle.turn_controller.debug_reactivate_players()
 	refresh()
+
+
+func _on_undo_move_pressed() -> void:
+	if battle != null:
+		battle.debug_undo_move()
 
 
 func _on_force_turn_pressed() -> void:

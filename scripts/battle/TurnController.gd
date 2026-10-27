@@ -8,6 +8,9 @@ class_name TurnController
 # by faction (PLAYER before others). Players still tied can be played in any
 # order chosen by the player.
 #
+# A player unit's slot lasts until it spends all its action points or the
+# player presses End Turn. AP refills for every unit at the start of a round.
+#
 # A "round" is one pass through every unit. When the queue empties the round
 # ends; mission behavior hooks fire (e.g. spawn-per-round) then the next round
 # begins with the same initiative order. Mid-battle spawns roll once and slot
@@ -69,14 +72,15 @@ func active_units() -> Array[Unit]:
 
 
 func end_unit_turn(unit: Unit) -> void:
-	# Called by BattleMap when a player unit completes its action.
-	# Enemy turns are driven internally by _advance.
+	# Called by BattleMap when a player unit runs out of AP or ends its turn.
+	# Enemy turns are driven internally by _advance. A unit that died during
+	# its own action (e.g. to a counter-attack) is already off the queue, but
+	# we still advance so the round doesn't stall on it.
 	if battle.game_over:
 		return
-	if not _queue.has(unit):
-		return
-	unit.set_acted(true)
-	_queue.erase(unit)
+	if _queue.has(unit):
+		unit.set_acted(true)
+		_queue.erase(unit)
 	_advance()
 
 
@@ -84,6 +88,7 @@ func on_unit_spawned(unit: Unit) -> void:
 	# Mid-battle spawn: roll once, insert into both persistent order and the
 	# current round's remaining queue. Never preempt the unit currently up.
 	_roll_and_insert(unit)
+	unit.refill_ap()
 	var pos: int = _sorted_position(_queue, unit)
 	if pos == 0 and not _queue.is_empty():
 		pos = 1
@@ -156,6 +161,7 @@ func _begin_round() -> void:
 	_queue = _order.duplicate()
 	for unit in _queue:
 		unit.set_acted(false)
+		unit.refill_ap()
 	_current_unit = null
 	battle.refresh_fog()
 	_print_turn_order()
@@ -243,6 +249,7 @@ func debug_force_turn(unit: Unit) -> void:
 	_queue.erase(unit)
 	_queue.insert(0, unit)
 	unit.set_acted(false)
+	unit.refill_ap()
 	# Force _notify_turn_start to fire for the new front even if this unit was
 	# the last one notified.
 	_current_unit = null
@@ -260,6 +267,7 @@ func debug_reactivate_players() -> void:
 		if unit.faction != Unit.Faction.PLAYER or _queue.has(unit):
 			continue
 		unit.set_acted(false)
+		unit.refill_ap()
 		_queue.insert(_sorted_position(_queue, unit), unit)
 	_current_unit = null
 	_refresh_active_indicators()

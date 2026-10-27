@@ -18,6 +18,8 @@ enum Faction { PLAYER, ENEMY, NEUTRAL, ALLY }
 var current_cell: Vector2i
 var current_hp: int
 var has_acted: bool = false
+# Action points left this round. Refilled by TurnController at round start.
+var current_ap: int = 0
 # Persistent state attached by ApplyStatusEffect (or directly by code). Each
 # entry is an ActiveStatus(template, remaining_turns); the template carries
 # the behavior hooks, the wrapper holds per-application duration.
@@ -76,6 +78,32 @@ func get_vision() -> int:
 
 func get_agility() -> int:
 	return unit_data.get_agility() if unit_data else 0
+
+
+func get_max_ap() -> int:
+	return stats.max_action_points if stats else 0
+
+
+func can_afford(cost: int) -> bool:
+	return current_ap >= cost
+
+
+func refill_ap() -> void:
+	_set_ap(get_max_ap())
+
+
+func spend_ap(cost: int) -> void:
+	_set_ap(current_ap - cost)
+
+
+func refund_ap(cost: int) -> void:
+	_set_ap(current_ap + cost)
+
+
+func _set_ap(value: int) -> void:
+	current_ap = clampi(value, 0, get_max_ap())
+	if _health_bar:
+		_health_bar.set_action_points(current_ap, get_max_ap())
 
 
 func take_damage(amount: int) -> void:

@@ -25,6 +25,11 @@ const DeploymentSidebarScript = preload("res://scripts/ui/DeploymentSidebar.gd")
 @export var character_scene: PackedScene
 @export var mission: MissionData
 
+@export_group("Action Point Costs")
+@export var move_ap_cost: int = 1
+@export var attack_ap_cost: int = 1
+@export var talk_ap_cost: int = 1
+
 enum Phase { IDLE, SELECTED, AWAITING_ACTION, ATTACK_TARGETING, SKILL_PICKING, SKILL_TARGETING, DEPLOYMENT }
 
 var phase: Phase = Phase.IDLE
@@ -39,9 +44,12 @@ var _pending_skill: Skill = null
 var _skill_target_cells: Array[Vector2i] = []
 var turn_controller: TurnController
 var game_over: bool = false
-# Where the selected unit was standing before its current move/action.
-# Used by Undo to restore position when the player rejects the action.
-var pre_action_cell: Vector2i
+# Where the selected unit stood before its most recent move. The debug-only
+# debug_undo_move restores it and refunds the move's AP, but only while that
+# move is the last AP spent — any attack/skill/talk (or deselecting) clears
+# _can_undo_move.
+var _undo_move_cell: Vector2i
+var _can_undo_move: bool = false
 var fog_layer: FogLayer
 # Roster characters deployed into this battle. Used at end-of-battle to
 # determine which characters were downed and should enter the Wounded state.
@@ -82,11 +90,12 @@ func _ready() -> void:
 	_deploy_enemies()
 	_deploy_npcs()
 
+	action_menu.set_costs(move_ap_cost, attack_ap_cost, talk_ap_cost)
+	action_menu.move_chosen.connect(_on_move_chosen)
 	action_menu.attack_chosen.connect(_on_attack_chosen)
 	action_menu.skills_chosen.connect(_on_skills_chosen)
 	action_menu.talk_chosen.connect(_on_talk_chosen)
-	action_menu.wait_chosen.connect(_on_wait_chosen)
-	action_menu.undo_chosen.connect(_on_undo_chosen)
+	action_menu.end_turn_chosen.connect(_on_end_turn_chosen)
 	skill_menu.skill_chosen.connect(_on_skill_chosen)
 	skill_menu.cancelled.connect(_on_skill_cancelled)
 
@@ -396,7 +405,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.button_index == MOUSE_BUTTON_RIGHT:
 		match phase:
-			Phase.SELECTED:
+			Phase.SELECTED, Phase.AWAITING_ACTION:
+				# The unit keeps whatever AP it has left and stays in the turn
+				# queue, so the player can switch to another tied unit.
 				_deselect()
 			Phase.ATTACK_TARGETING:
 				_cancel_attack_targeting()
@@ -404,7 +415,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_cancel_skill_targeting()
 			Phase.DEPLOYMENT:
 				_clear_deployment_selection()
-			# AWAITING_ACTION, SKILL_PICKING, and IDLE: ignore — menus drive.
+			# SKILL_PICKING and IDLE: ignore — menus drive.
 		return
 	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -421,7 +432,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_deselect()
 		Phase.AWAITING_ACTION:
-			pass  # Locked — only Attack/Wait/Undo can advance.
+			pass  # Locked — the ActionMenu drives the next step.
 		Phase.ATTACK_TARGETING:
 			if grid.is_in_bounds(cell):
 				_handle_attack_target_click(cell)
@@ -450,17 +461,14 @@ func _handle_idle_click(cell: Vector2i) -> void:
 func _handle_selected_click(cell: Vector2i) -> void:
 	var unit_at_cell: Unit = grid.get_unit_at(cell) as Unit
 	if unit_at_cell == selected_unit:
-		# Click own cell — stay in place, proceed to action phase.
+		# Click own cell — skip moving (no AP spent), open the action menu.
 		_clear_highlights()
 		_enter_action_phase()
 	elif unit_at_cell and _can_select(unit_at_cell):
 		_deselect()
 		_select(unit_at_cell)
 	elif cell in reachable_cells:
-		grid.move_unit(selected_unit, cell)
-		selected_unit.current_cell = cell
-		_clear_highlights()
-		_enter_action_phase()
+		_move_selected_to(cell)
 	else:
 		_deselect()
 
@@ -473,34 +481,70 @@ func _handle_attack_target_click(cell: Vector2i) -> void:
 	if cell in attack_target_cells:
 		var target: Unit = grid.get_unit_at(cell) as Unit
 		if target and target.faction != selected_unit.faction:
-			CombatCalculator.apply_attack(selected_unit, target)
-			_finish_unit_action(selected_unit)
+			var unit: Unit = _spend_selected_ap(attack_ap_cost)
+			CombatCalculator.apply_attack(unit, target)
+			_after_ap_spent(unit)
 			return
 	_cancel_attack_targeting()
 
 
 func _cancel_attack_targeting() -> void:
-	# Returns to the action menu without ending the unit's turn,
-	# so Undo / Wait remain available.
-	phase = Phase.AWAITING_ACTION
+	# Returns to the action menu without spending AP.
 	_clear_highlights()
-	_position_menu_near_unit(action_menu, selected_unit)
-	action_menu.show_menu(
-		not attack_target_cells.is_empty(),
-		false,
-		not _available_skills.is_empty(),
-	)
+	_enter_action_phase()
+
+
+# Spends one move's AP and relocates the selected unit. Fog refreshes right
+# away (in _after_ap_spent) so the player can act on what the move revealed.
+func _move_selected_to(cell: Vector2i) -> void:
+	_undo_move_cell = selected_unit.current_cell
+	grid.move_unit(selected_unit, cell)
+	selected_unit.current_cell = cell
+	selected_unit.spend_ap(move_ap_cost)
+	_can_undo_move = true
+	_after_ap_spent(selected_unit)
+
+
+# Charges the selected unit for an action that can't be undone. Returns the
+# unit so callers keep a handle even if the action kills it and _deselect runs.
+func _spend_selected_ap(cost: int) -> Unit:
+	var unit: Unit = selected_unit
+	unit.spend_ap(cost)
+	_can_undo_move = false
+	return unit
+
+
+# Shared tail of every AP-spending action: ends the unit's turn once it's out
+# of AP (or died mid-action, e.g. to a counter-attack), otherwise reopens the
+# action menu so it can keep acting.
+func _after_ap_spent(unit: Unit) -> void:
+	if game_over:
+		return
+	if unit.is_queued_for_deletion() or unit.current_ap <= 0:
+		_finish_unit_action(unit)
+		return
+	_clear_highlights()
+	refresh_fog()
+	_enter_action_phase()
 
 
 # ── Phases ────────────────────────────────────────────────────────────────────
 
 func _select(unit: Unit) -> void:
 	selected_unit = unit
-	pre_action_cell = unit.current_cell
-	phase = Phase.SELECTED
-	reachable_cells = grid.get_reachable_cells(unit.current_cell, unit.get_move())
-	_show_highlights(reachable_cells, highlight_scene)
 	unit.set_highlighted(true)
+	if unit.can_afford(move_ap_cost):
+		_begin_move_targeting()
+	else:
+		_enter_action_phase()
+
+
+# Shows the move range. Clicking a blue cell spends move_ap_cost; clicking the
+# unit itself opens the action menu for free.
+func _begin_move_targeting() -> void:
+	phase = Phase.SELECTED
+	reachable_cells = grid.get_reachable_cells(selected_unit.current_cell, selected_unit.get_move())
+	_show_highlights(reachable_cells, highlight_scene)
 
 
 func _deselect() -> void:
@@ -513,6 +557,7 @@ func _deselect() -> void:
 	_available_skills = []
 	_pending_skill = null
 	_skill_target_cells = []
+	_can_undo_move = false
 	_clear_highlights()
 	action_menu.hide_menu()
 	skill_menu.hide_menu()
@@ -524,7 +569,13 @@ func _enter_action_phase() -> void:
 	var can_talk: bool = _adjacent_recruitable_npc(selected_unit) != null
 	_available_skills = _skills_for(selected_unit)
 	_position_menu_near_unit(action_menu, selected_unit)
-	action_menu.show_menu(not attack_target_cells.is_empty(), can_talk, not _available_skills.is_empty())
+	action_menu.show_menu(
+		selected_unit.current_ap,
+		selected_unit.get_max_ap(),
+		not attack_target_cells.is_empty(),
+		can_talk,
+		not _available_skills.is_empty(),
+	)
 
 
 # Unlocked class skills for a unit, or empty if it has no character_data
@@ -547,6 +598,10 @@ func _position_menu_near_unit(menu: Control, unit: Unit) -> void:
 	menu.global_position = screen_pos
 
 
+func _on_move_chosen() -> void:
+	_begin_move_targeting()
+
+
 func _on_attack_chosen() -> void:
 	phase = Phase.ATTACK_TARGETING
 	# Paint the whole adjacent reach, but clicks still confirm only on
@@ -557,7 +612,7 @@ func _on_attack_chosen() -> void:
 func _on_skills_chosen() -> void:
 	phase = Phase.SKILL_PICKING
 	_position_menu_near_unit(skill_menu, selected_unit)
-	skill_menu.show_menu(_available_skills)
+	skill_menu.show_menu(_available_skills, selected_unit.current_ap)
 
 
 func _on_skill_chosen(skill: Skill) -> void:
@@ -566,9 +621,13 @@ func _on_skill_chosen(skill: Skill) -> void:
 		push_warning("Skill '%s' has no target_strategy." % skill.display_name)
 		_on_skill_cancelled()
 		return
+	if not selected_unit.can_afford(skill.ap_cost):
+		_on_skill_cancelled()
+		return
 	if not skill.target_strategy.requires_target_click():
-		skill.cast(selected_unit, Vector2i.ZERO, self)
-		_finish_unit_action(selected_unit)
+		var unit: Unit = _spend_selected_ap(skill.ap_cost)
+		skill.cast(unit, Vector2i.ZERO, self)
+		_after_ap_spent(unit)
 		return
 	_skill_target_cells = skill.target_strategy.get_valid_target_cells(selected_unit, self)
 	if _skill_target_cells.is_empty():
@@ -586,58 +645,59 @@ func _on_skill_chosen(skill: Skill) -> void:
 func _on_skill_cancelled() -> void:
 	_pending_skill = null
 	_skill_target_cells = []
-	phase = Phase.AWAITING_ACTION
 	_clear_highlights()
-	_position_menu_near_unit(action_menu, selected_unit)
-	action_menu.show_menu(
-		not attack_target_cells.is_empty(),
-		false,
-		not _available_skills.is_empty(),
-	)
+	_enter_action_phase()
 
 
 func _handle_skill_target_click(cell: Vector2i) -> void:
 	if _pending_skill == null or not (cell in _skill_target_cells):
 		_cancel_skill_targeting()
 		return
-	_pending_skill.cast(selected_unit, cell, self)
-	_finish_unit_action(selected_unit)
+	var skill: Skill = _pending_skill
+	_pending_skill = null
+	var unit: Unit = _spend_selected_ap(skill.ap_cost)
+	skill.cast(unit, cell, self)
+	_after_ap_spent(unit)
 
 
 func _cancel_skill_targeting() -> void:
-	_pending_skill = null
-	_skill_target_cells = []
-	phase = Phase.AWAITING_ACTION
-	_clear_highlights()
-	_position_menu_near_unit(action_menu, selected_unit)
-	action_menu.show_menu(
-		not attack_target_cells.is_empty(),
-		false,
-		not _available_skills.is_empty(),
-	)
+	_on_skill_cancelled()
 
 
 func _on_talk_chosen() -> void:
 	var npc = _adjacent_recruitable_npc(selected_unit)
 	if npc == null:
 		# Defensive: action menu shouldn't have shown Talk if there's no NPC.
-		_finish_unit_action(selected_unit)
+		_enter_action_phase()
 		return
+	var unit: Unit = _spend_selected_ap(talk_ap_cost)
 	npc.faction = Unit.Faction.PLAYER
 	if not _recruited_characters.has(npc.character_data):
 		_recruited_characters.append(npc.character_data)
+	_after_ap_spent(unit)
+
+
+func _on_end_turn_chosen() -> void:
 	_finish_unit_action(selected_unit)
 
 
-func _on_wait_chosen() -> void:
-	_finish_unit_action(selected_unit)
-
-
-func _on_undo_chosen() -> void:
-	if selected_unit and selected_unit.current_cell != pre_action_cell:
-		grid.move_unit(selected_unit, pre_action_cell)
-		selected_unit.current_cell = pre_action_cell
-	_deselect()
+# Debug hook: reverts the selected unit's most recent move, refunds its AP,
+# and reopens move targeting so a different destination can be picked. Works
+# from any in-turn phase (menu open, mid-targeting) as long as nothing else
+# has spent AP since the move.
+func debug_undo_move() -> void:
+	if not DebugMode.enabled or selected_unit == null or not _can_undo_move:
+		return
+	action_menu.hide_menu()
+	skill_menu.hide_menu()
+	_pending_skill = null
+	_skill_target_cells = []
+	grid.move_unit(selected_unit, _undo_move_cell)
+	selected_unit.current_cell = _undo_move_cell
+	selected_unit.refund_ap(move_ap_cost)
+	_can_undo_move = false
+	refresh_fog()
+	_begin_move_targeting()
 
 
 func refresh_fog() -> void:

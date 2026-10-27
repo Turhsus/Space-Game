@@ -12,6 +12,8 @@ class_name Skill
 @export var display_name: String = ""
 @export var description: String = ""
 @export var icon: Texture2D
+# Action points spent from the caster's pool when this skill resolves.
+@export_range(0, 4) var ap_cost: int = 1
 @export var target_strategy: TargetStrategy
 @export var effects: Array[SkillEffect] = []
 

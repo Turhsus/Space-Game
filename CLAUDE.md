@@ -23,7 +23,7 @@ scripts/
     SquadAssignmentScreen.gd — popup that picks roster characters, shows travel days, confirms deploy
   battle/
     BattleMap.gd           — root battle scene; deploys units, drives game loop
-    TurnController.gd      — initiative-based per-unit turn order (agility + 1d4); rounds end when every unit has acted
+    TurnController.gd      — initiative-based per-unit turn order (agility + 1d4); refills AP each round; rounds end when every unit has acted
     CombatCalculator.gd    — stateless static methods for hit/damage/crit resolution
     AIBehavior.gd          — base class for enemy AI; subclass and override take_turn()
     GreedyMeleeAI.gd       — concrete AI: moves toward nearest player unit and attacks
@@ -44,7 +44,7 @@ scripts/
     CharacterData.gd       — persistent character identity (name, portrait, base stats, class, unique ability)
     HealthBar.gd           — UI bar displayed above a unit
   ui/
-    ActionMenu.gd          — in-battle action popup (Move, Attack, Wait, etc.)
+    ActionMenu.gd          — in-battle action popup (AP readout; Move, Attack, Skills, Talk, End Turn — costs set by BattleMap exports)
     MainMenu.gd            — title screen
     DebugMenu.gd           — debug-only level jump: any mission + any squad + day/location
     VictoryScreen.gd       — end-of-battle victory overlay
