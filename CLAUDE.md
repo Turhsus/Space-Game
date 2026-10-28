@@ -56,7 +56,14 @@ scripts/
       WorldNodeMarker.gd   — clickable Button marker; emits node_pressed(node_id)
       NodeMissionPopup.gd  — PanelContainer popup listing a node's MissionPool entries
 
+addons/
+  spawn_editor/            — editor plugin (enabled in project.godot)
+    SpawnEditorPlugin.gd   — viewport tool: Squad/Enemy mode toolbar; LMB places, RMB erases; enemy pick via UnitData popup (scans resources/units); undoable, saves the .tres
+    MissionSpawnEditor.gd  — @tool Node2D: previews a MissionData's terrain (unsaved child) and draws its player_start_cells + enemy_placements
+
 scenes/
+  tools/
+    SpawnEditor.tscn       — open in editor, assign `mission`, click the map to author spawn cells
   battle/
     BattleMap.tscn         — main battle scene root
     CellHighlight.tscn     — blue movement-range overlay tile

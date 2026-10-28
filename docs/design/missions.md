@@ -36,6 +36,8 @@ The same location, the same terrain, three different mission flavors at three di
 - Optional pre/victory/defeat vignettes
 - Optional `MissionBehavior` hooks for special turn events
 
+Spawn cells are authored visually: open `scenes/tools/SpawnEditor.tscn`, assign the mission, and click on its terrain (the `spawn_editor` plugin writes `player_start_cells` / `enemy_placements` back to the `.tres`). The terrain scene itself is never touched.
+
 This means authoring a new mission for an existing location is a `.tres` file, not a new scene. Authoring a new location is a new terrain `.tscn` plus a `MissionPool` plus its first mission `.tres`.
 
 ## Mission Stakes

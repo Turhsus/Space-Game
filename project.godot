@@ -25,6 +25,10 @@ DebugMode="*res://scripts/debug/DebugMode.gd"
 window/size/viewport_width=1920
 window/size/viewport_height=1080
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/spawn_editor/plugin.cfg")
+
 [input]
 
 camera_up={
