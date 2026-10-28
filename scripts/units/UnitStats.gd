@@ -1,8 +1,8 @@
 extends Resource
 class_name UnitStats
 
-# Identifies one of the five base stats. Used by CharacterClass/UnitClass
-# `focus` to pick which base stat drives a class's damage calculation.
+# Identifies one of the five base stats. Used by CharacterClass and UnitData
+# `focus` to pick which base stat drives damage calculation.
 enum Stat { STRENGTH, MANA, AURA, AGILITY, VITALITY }
 
 @export_group("Base Stats")
